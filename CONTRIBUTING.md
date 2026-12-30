@@ -46,3 +46,5 @@ Iteration reports are versioned in Git and do not create release tags.
 From this checkout run `sh scripts/check_delivery.sh` with Git and a POSIX shell.
 The check uses a disposable detached worktree and a synthetic local commit,
 tests an invalid and a valid change, and leaves the source checkout untouched.
+
+Before publication, follow the [privacy baseline and local checks](docs/privacy.md).
