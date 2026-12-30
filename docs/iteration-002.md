@@ -63,3 +63,22 @@ commits, then verify issue and board updates. Request review of #4. Confirm
 included usage and cost controls before a bounded, isolated, synthetic round
 trip for #2. Record unsupported limits explicitly and seek acceptance before
 starting #3. Follow with #5 and finally #6 once all prerequisites are accepted.
+
+## GitHub reconciliation — 2026-12-30
+
+After owner sign-in, the Developer Agent updated issues #2–#6 in the browser.
+A second read through the public issue API confirmed all five iteration entries
+and their open state. Reloading the Project confirmed the following changes
+against the opening snapshot above.
+
+| Project status | R0 issues | All milestones |
+| --- | --- | --- |
+| DONE | #1 | 1 |
+| VERIFY | #2, #4 | 2 |
+| BLOCKED | #3, #5, #6 | 3 |
+| TODO | None | 42 |
+
+All other columns are empty. Completion remains 1/6 and 1/48. No milestone,
+closure, release or production change was made. Browser sign-in enabled issue
+and Project writes. Git transport requires separate authentication.
+Link the published branch revision from the five issues for traceability.
