@@ -1,0 +1,14 @@
+{"version": 1, "kind": "project", "id": "project_a", "timestamp": "2026-01-01T00:00:00Z"}
+{"version": 1, "kind": "agent", "id": "agent_a", "timestamp": "2026-01-01T00:00:00Z", "project_id": "project_a", "role": "developer"}
+{"version": 1, "kind": "session", "id": "session_a", "timestamp": "2026-01-01T00:00:00Z", "project_id": "project_a", "agent_id": "agent_a"}
+{"version": 1, "kind": "issue", "id": "issue_a", "timestamp": "2026-01-01T00:00:00Z", "project_id": "project_a", "number": 1}
+{"version": 1, "kind": "event", "id": "event_a1", "timestamp": "2026-01-01T00:00:01Z", "project_id": "project_a", "session_id": "session_a", "issue_id": "issue_a", "task_id": "task_a", "correlation_id": "corr_a", "phase": "start"}
+{"version": 1, "kind": "event", "id": "event_a2", "timestamp": "2026-01-01T00:00:02Z", "project_id": "project_a", "session_id": "session_a", "issue_id": "issue_a", "task_id": "task_a", "correlation_id": "corr_a", "phase": "finish"}
+{"version": 1, "kind": "evidence", "id": "evidence_a", "timestamp": "2026-01-01T00:00:03Z", "project_id": "project_a", "issue_id": "issue_a", "event_id": "event_a2", "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
+{"version": 1, "kind": "project", "id": "project_b", "timestamp": "2026-01-01T00:00:00Z"}
+{"version": 1, "kind": "agent", "id": "agent_b", "timestamp": "2026-01-01T00:00:00Z", "project_id": "project_b", "role": "developer"}
+{"version": 1, "kind": "session", "id": "session_b", "timestamp": "2026-01-01T00:00:00Z", "project_id": "project_b", "agent_id": "agent_b"}
+{"version": 1, "kind": "issue", "id": "issue_b", "timestamp": "2026-01-01T00:00:00Z", "project_id": "project_b", "number": 1}
+{"version": 1, "kind": "event", "id": "event_b1", "timestamp": "2026-01-01T00:00:01Z", "project_id": "project_b", "session_id": "session_b", "issue_id": "issue_b", "task_id": "task_b", "correlation_id": "corr_b", "phase": "start"}
+{"version": 1, "kind": "event", "id": "event_b2", "timestamp": "2026-01-01T00:00:02Z", "project_id": "project_b", "session_id": "session_b", "issue_id": "issue_b", "task_id": "task_b", "correlation_id": "corr_b", "phase": "finish"}
+{"version": 1, "kind": "evidence", "id": "evidence_b", "timestamp": "2026-01-01T00:00:03Z", "project_id": "project_b", "issue_id": "issue_b", "event_id": "event_b2", "revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}
