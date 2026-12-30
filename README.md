@@ -1,6 +1,8 @@
 # AI Command Center
 
-**Status: planning.** No software implementation or release has been published yet.
+**Status: R0 foundation in development.** Local contract, privacy and delivery checks are available. No production release has been published.
+
+Run `python3 -m scripts.check_release` in a clean checkout. See the [Definition of Done and release checks](docs/definition-of-done.md).
 
 Public product backlog for a modular, local-first platform for human–AI engineering teams. The owner defines goals and approves critical actions; each project has a dedicated orchestrator and one or more authorized developer/specialist agents. Team size must be recommended with rationale and adjustable by the owner.
 

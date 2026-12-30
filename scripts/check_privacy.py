@@ -69,7 +69,8 @@ def scan_tree(entries, seen, findings):
             findings["opaque"] += 1
 
 
-def scan(scope):
+def collect(scope):
+    metadata_flags = set()
     seen, findings = set(), Counter()
     if scope == "index":
         scan_tree(git("ls-files", "--stage", "-z", "--full-name"), seen, findings)
@@ -83,11 +84,17 @@ def scan(scope):
         for rev in revisions:
             metadata = git("show", "-s", "--format=%an <%ae>%n%cn <%ce>%n%B", rev)
             for flag in inspect_text(metadata.decode("utf-8")):
+                metadata_flags.add((rev, flag))
                 findings["metadata-" + flag] += 1
             scan_tree(git("ls-tree", "-rz", "--full-tree", rev), seen, findings)
     if not seen and not findings:
         raise ValueError("empty scan")
-    print(f"{scope}: blobs={len(seen)} findings={sum(findings.values())}")
+    return len(seen), findings, metadata_flags
+
+
+def scan(scope):
+    count, findings, _ = collect(scope)
+    print(f"{scope}: blobs={count} findings={sum(findings.values())}")
     for label, count in sorted(findings.items()):
         print(f"{label}={count}")
     return int(bool(findings))
