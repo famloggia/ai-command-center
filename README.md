@@ -1,2 +1,38 @@
-# ai-command-center
-A modular, local-first command center for human–AI engineering teams: project portfolio, agent orchestration, live telemetry, and GitHub-backed delivery governance.
+# AI Command Center
+
+**Status: planning.** No software implementation or release has been published yet.
+
+Public product backlog for a modular, local-first platform for human–AI engineering teams. The owner defines goals and approves critical actions; each project has a dedicated orchestrator and one or more authorized developer/specialist agents. Team size must be recommended with rationale and adjustable by the owner.
+
+## Project links
+- [Product backlog](https://github.com/famloggia/ai-command-center/issues)
+- [Kanban board](https://github.com/users/famloggia/projects/1)
+- [Milestones](https://github.com/famloggia/ai-command-center/milestones)
+
+## Architecture (proposed)
+- Portfolio and project registry
+- Provider-neutral orchestration and developer-agent adapters
+- Live command/message event collector with local persistence
+- Token/resource telemetry with measured vs unavailable values
+- Dynamic team designer, scheduler, approval queue and recovery
+- GitHub-backed delivery governance and release evidence
+
+## Delivery rules
+- GitHub Issues and milestones are the canonical backlog. This board is a view, not a second backlog.
+- Workflow: TODO → DOING → VERIFY → DEPLOYED → DONE. BLOCKED and DECISION are explicit exception states.
+- DONE requires acceptance evidence; a merged PR is not automatically DONE. Reconcile status after each iteration, retain history, and distinguish DEV from deployed and verified production.
+- Completion = verified DONE / eligible scoped issues; display numerator and denominator.
+- Keep private workspaces, credentials, raw conversation logs and telemetry local. Never publish sensitive evidence.
+- No paid API or paid service is required by default; provider capability, resource usage and token measurement must be verified, not invented.
+
+## Roadmap
+- [R0 — Foundation & governance](https://github.com/famloggia/ai-command-center/milestone/1) — Product charter, capability assessment, event schema, security baseline and release gates.
+- [R1 — Portfolio & project registry](https://github.com/famloggia/ai-command-center/milestone/2) — Local-first multi-project registry, portfolio dashboard, project details and reliable progress.
+- [R2 — Agent bridge & live console](https://github.com/famloggia/ai-command-center/milestone/3) — Isolated per-project orchestrator and agent sessions, event collection, conversation and command stream.
+- [R3 — Telemetry & resource monitoring](https://github.com/famloggia/ai-command-center/milestone/4) — Measured token usage, resource sampling, quota uncertainty, cost guardrails and historical reporting.
+- [R4 — GitHub & delivery management](https://github.com/famloggia/ai-command-center/milestone/5) — Issue, milestone, project and pull request synchronization, backlog reconciliation and release tracking.
+- [R5 — Dynamic AI teams](https://github.com/famloggia/ai-command-center/milestone/6) — Team recommendations, agent lifecycle, specialized roles, subagents and isolated parallel work.
+- [R6 — Orchestration & approvals](https://github.com/famloggia/ai-command-center/milestone/7) — Scheduling, execution controls, budgets, approval policy, recovery and dependency-aware coordination.
+- [R7 — Hardening & portability](https://github.com/famloggia/ai-command-center/milestone/8) — Security, privacy, reliability, portable adapter SDK, installation, test and pilot acceptance.
+
+Initial backlog: 48 issues, six per milestone. Dates and licensing are deliberately undecided pending owner approval.
