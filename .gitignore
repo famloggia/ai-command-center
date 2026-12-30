@@ -1,2 +1,13 @@
 __pycache__/
 *.py[cod]
+
+# Private runtime state and local credentials
+.acc/
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.log
+*.sqlite*
+*.db
