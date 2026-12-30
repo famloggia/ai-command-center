@@ -38,3 +38,5 @@ Public product backlog for a modular, local-first platform for human–AI engine
 Initial backlog: 48 issues, six per milestone. Dates and licensing are deliberately undecided pending owner approval.
 
 See [delivery conventions](CONTRIBUTING.md) for issue, branch, review and release practices.
+
+[Domain and event contracts v1](docs/contracts-v1.md) include a local validator and synthetic fixtures.
