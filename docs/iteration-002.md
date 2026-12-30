@@ -41,7 +41,7 @@ the result as unavailable.
 | `codex --version`, `codex exec --help`, `codex queue --help` | Version above, JSON, ephemeral execution and thread-specific queue options present |
 | `python3 scripts/check_provider.py` | Four declarations found and usage window readable |
 
-## Reconciliation snapshot and pending writeback
+## Opening snapshot and proposed updates
 
 [Issues](https://github.com/famloggia/ai-command-center/issues) and
 [Project](https://github.com/users/famloggia/projects/1) agree on 48 items
@@ -81,4 +81,13 @@ against the opening snapshot above.
 All other columns are empty. Completion remains 1/6 and 1/48. No milestone,
 closure, release or production change was made. Browser sign-in enabled issue
 and Project writes. Git transport requires separate authentication.
-Link the published branch revision from the five issues for traceability.
+
+## Publication
+
+The Developer Agent published the five commits through [d32f36b](https://github.com/famloggia/ai-command-center/commit/d32f36b)
+on the iteration-002 branch and verified the remote revision against the local
+checkout. [PR #49](https://github.com/famloggia/ai-command-center/pull/49)
+targets main for review. The [provider probe](https://github.com/famloggia/ai-command-center/commit/2e1b9df)
+and [delivery conventions](https://github.com/famloggia/ai-command-center/commit/8549cdd)
+remain in DEV. The publication record adds only documentation. No acceptance
+or deployment follows from opening the PR.
