@@ -1,0 +1,41 @@
+"""One subscription-backed synthetic exchange. No arbitrary input."""
+import secrets
+import subprocess
+import sys
+from dataclasses import replace
+
+from acc.bridge import DEMO
+from acc.current_session import bound
+from acc.relay import exchange
+from acc.subscription import endpoint
+
+
+def run(client, recheck, report):
+    grant = replace(DEMO, task_id="task_" + secrets.token_hex(6),
+                    correlation_id="corr_" + secrets.token_hex(12))
+    responses = []
+
+    def send(prompt):
+        if responses:
+            report("Marker exit 0 verified. Requesting receipt.")
+        else:
+            report("Requesting synthetic order.")
+        responses.append(client.ask(prompt))
+
+    exchange(grant, recheck, lambda: responses[-1], send)
+    report("PASS matched order, command result and receipt")
+
+
+def main():
+    if len(sys.argv) != 2 or sys.argv[1] != "--demo":
+        sys.exit("Use --demo for one included-usage test.")
+    with bound() as recheck, endpoint() as client:
+        run(client, recheck, lambda message: print(message, flush=True))
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, RuntimeError, ValueError, KeyError, TypeError, IndexError,
+            subprocess.SubprocessError, KeyboardInterrupt):
+        sys.exit("STOP incomplete exchange. Check binding, usage and transport. No automatic retry.")
