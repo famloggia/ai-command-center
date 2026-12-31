@@ -24,6 +24,8 @@ Run `python3 -m acc.sizing < tests/fixtures/sizing.json` to compare
 [developer counts and constraints](docs/sizing.md) without launching work.
 Open [the team editor](docs/team-ui.md) from Team demo in the portfolio or
 generate a standalone page with `python3 -m acc.team_ui --demo team.html`.
+Run `python3 -m acc.lifecycle < tests/fixtures/lifecycle.json` for an
+[offline lifecycle rehearsal](docs/lifecycle.md) with simulated sessions.
 
 ## Test the automatic relay
 Run `python3 -m scripts.check_costs` for a [read-only subscription check](docs/costs.md).

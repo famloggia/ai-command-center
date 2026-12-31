@@ -1,0 +1,26 @@
+{
+  "team": {
+    "version": 1,
+    "project_id": "project_demo",
+    "members": [
+      {"agent_id": "agent_lead", "role": "orchestrator", "lifetime": "persistent", "parent_id": null, "subagent": false},
+      {"agent_id": "agent_dev", "role": "developer", "lifetime": "persistent", "parent_id": "agent_lead", "subagent": false},
+      {"agent_id": "agent_test", "role": "qa", "lifetime": "temporary", "parent_id": "agent_dev", "subagent": true}
+    ]
+  },
+  "basic": [],
+  "steps": [
+    {"slot": 1, "action": "start", "task": 1},
+    {"slot": 2, "action": "start", "task": 2},
+    {"slot": 3, "action": "start", "task": 3, "fail_launch": true},
+    {"slot": 3, "action": "start", "task": 3},
+    {"slot": 2, "action": "stop"},
+    {"slot": 3, "action": "pause"},
+    {"slot": 3, "action": "reassign", "task": 4},
+    {"slot": 3, "action": "stop"},
+    {"slot": 2, "action": "pause"},
+    {"slot": 2, "action": "resume"},
+    {"slot": 2, "action": "finish"},
+    {"slot": 1, "action": "stop"}
+  ]
+}
