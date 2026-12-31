@@ -39,3 +39,20 @@ Search and filters affect the list only. Old observations remain labelled
 in the list. An empty scope shows 0/0 without a percentage. A dash means
 unavailable. Zero agents is an explicit observation. A project's active
 lifecycle says nothing about whether an agent is currently running.
+
+## ACC-009 · Project details
+
+Select the project name to open its summary. The six sections show the
+current release, full backlog including excluded items, active roster,
+session totals and tokens, and a timeline with up to 20 recent lifecycle
+changes and two latest observations. Return with the Portfolio button.
+The selection belongs to this page load. Refresh returns to the list.
+All projects in this trusted local catalog share a single browser payload.
+Do not use it as multi-user access control.
+
+Snapshots can optionally include `"roster":["dev-1"],"sessions":2,"tokens":0`
+with `"agents":1`. Supply unique active aliases (1–40 ASCII letters,
+digits, underscores or hyphens), and nonnegative integer totals for the
+reported observation. Use null or omit unknown fields. Never include
+identities, session IDs, credentials or conversations. The demo uses
+fictional totals. No live telemetry is collected.
