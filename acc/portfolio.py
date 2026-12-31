@@ -11,6 +11,7 @@ from pathlib import Path
 from acc.console import snapshot
 from acc.progress import InvalidRelease, progress, scope
 from acc.storage import verify
+from acc.resources import sample as resource_sample
 from acc.registry import Registry, label, require
 from contracts.v1 import unique_fields
 
@@ -173,11 +174,12 @@ def options(argv=None):
     mode.add_argument("--demo", action="store_true", help="use synthetic data in memory")
     mode.add_argument("--observe", metavar="PROJECT", help="import one snapshot from stdin")
     parser.add_argument("--check", action="store_true", help="validate startup without serving")
+    parser.add_argument("--resources", action="store_true", help="print one private startup sample to stderr")
     parser.add_argument("--store", type=Path, help="private catalog directory")
     parser.add_argument("--port", type=int, help="loopback port (8765 by default, 0 for automatic)")
     args = parser.parse_args(argv)
-    if args.observe is not None and (not args.observe or args.check or args.port is not None):
-        parser.exit(2, "Use --observe PROJECT without --check or --port.\n")
+    if args.observe is not None and (not args.observe or args.check or args.resources or args.port is not None):
+        parser.exit(2, "Use --observe PROJECT without --check, --resources or --port.\n")
     if args.demo and args.store is not None:
         parser.exit(2, "Demo runs in memory. Omit --store.\n")
     if args.port is None:
@@ -197,6 +199,8 @@ def main():
         if registry:
             with registry.connection() as db:
                 verify(db)
+        if args.resources:
+            print(json.dumps(resource_sample()), file=sys.stderr)
         if args.check:
             render(sample if args.demo else portfolio(registry), args.demo)
             print("OK ·", "demo" if args.demo else "local catalog", "· loopback only")

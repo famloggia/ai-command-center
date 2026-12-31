@@ -22,6 +22,8 @@ See the [two-project routing pilot](docs/sessions.md) for restart and isolation 
 See [local token accounting](docs/usage.md) to inspect coverage without starting a model turn.
 
 ## Try the portfolio
+Use the optional [worker resource check](docs/resources.md) to measure local CPU, RAM and disk capacity.
+
 Open **Console** for the [read-only local event stream](docs/console.md).
 See [local startup and health checks](docs/startup.md). Select a project name for details.
 Run `python3 -m acc.portfolio --demo` for a synthetic, local-only dashboard.
