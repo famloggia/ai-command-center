@@ -1,6 +1,6 @@
 # AI Command Center
 
-**Status: R3 verified for local development. R4 in progress.** The
+**Status: R4 verified for local development. R5 in progress.** The
 [adapter contract](docs/adapter.md) includes an offline simulation. A
 [guided relay](docs/guided-relay.md) tests a synthetic exchange with ChatGPT
 and the existing developer. The optional automatic pilot uses two subscription turns. No production release has been published.
@@ -13,6 +13,12 @@ validation remains tracked separately in [#77](https://github.com/famloggia/ai-c
 Run `python3 -m scripts.check_release` in a clean checkout. See the [Definition of Done and release checks](docs/definition-of-done.md).
 
 Public product backlog for a modular, local-first platform for human–AI engineering teams. The owner defines goals and approves critical actions; each project has a dedicated orchestrator and one or more authorized developer/specialist agents. Team size must be recommended with rationale and adjustable by the owner.
+
+## Preview a team plan
+
+Run `python3 -m acc.team < tests/fixtures/team.json` for an offline
+[role and parent check](docs/team.md). The example is synthetic.
+No agent starts and no permissions change.
 
 ## Test the automatic relay
 Run `python3 -m scripts.check_costs` for a [read-only subscription check](docs/costs.md).
