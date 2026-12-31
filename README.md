@@ -17,6 +17,12 @@ Public product backlog for a modular, local-first platform for human–AI engine
 Live team operation and independent QA remain tracked under
 [#90](https://github.com/famloggia/ai-command-center/issues/90).
 
+## Compare offline providers
+
+Run `python3 -m acc.provider_sdk < tests/fixtures/provider_sdk.json` for the
+[provider SDK example](docs/provider-sdk.md). Compare optional and required
+cancellation without an account or external calls.
+
 ## Rehearse recovery
 
 Run `python3 -m scripts.check_resilience` for the

@@ -1,0 +1,17 @@
+{
+  "team": {
+    "version": 1,
+    "project_id": "project_demo",
+    "members": [
+      {"agent_id": "agent_lead", "role": "orchestrator", "lifetime": "persistent", "parent_id": null, "subagent": false},
+      {"agent_id": "agent_dev", "role": "developer", "lifetime": "persistent", "parent_id": "agent_lead", "subagent": false}
+    ]
+  },
+  "slot": 2,
+  "cases": [
+    {"provider": "basic", "required": ["simulate"], "optional": ["cancel"], "cancel": false},
+    {"provider": "deferred", "required": ["simulate"], "optional": ["cancel"], "cancel": false},
+    {"provider": "basic", "required": ["simulate", "cancel"], "optional": [], "cancel": true},
+    {"provider": "deferred", "required": ["simulate", "cancel"], "optional": [], "cancel": true}
+  ]
+}
