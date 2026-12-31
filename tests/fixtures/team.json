@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "project_id": "project_demo",
+  "members": [
+    {"agent_id": "agent_lead", "role": "orchestrator", "lifetime": "persistent", "parent_id": null, "subagent": false},
+    {"agent_id": "agent_dev", "role": "developer", "lifetime": "persistent", "parent_id": "agent_lead", "subagent": false},
+    {"agent_id": "agent_test", "role": "qa", "lifetime": "temporary", "parent_id": "agent_dev", "subagent": true}
+  ]
+}
