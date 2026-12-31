@@ -30,7 +30,7 @@ incomplete check. Ignored files are outside the tracked snapshot.
    compare both category and exact revisions against the owner decision in
    [#52](https://github.com/famloggia/ai-command-center/issues/52). Additions,
    substitutions or disappearance require review. The standalone
-   `python3 scripts/check_privacy.py history` still reports the three findings
+   `python3 scripts/check_privacy.py history` still reports the four approved findings
    and exits 1. Never attach raw matches. See the [limits](privacy.md).
 2. Discover all tests and require contracts, adapter, bridge, Codex probe, privacy and release suites.
    Fail on a skipped or failing test. For local diagnostics run
