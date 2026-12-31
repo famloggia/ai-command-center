@@ -9,6 +9,7 @@ are available, or run the following command directly.
 This opt-in check uses up to two model turns from the existing ChatGPT
 allowance. It can reduce the remaining allowance. Run only with included
 usage and no paid fallback. The offline release suite never runs live turns.
+See [spending controls](costs.md) for the read-only check and stop conditions.
 
 1. The developer binding checks the current checkout and thread and takes
    the local relay lock. A private stdio app-server uses the existing

@@ -11,6 +11,8 @@ Run `python3 -m scripts.check_release` in a clean checkout. See the [Definition 
 Public product backlog for a modular, local-first platform for human–AI engineering teams. The owner defines goals and approves critical actions; each project has a dedicated orchestrator and one or more authorized developer/specialist agents. Team size must be recommended with rationale and adjustable by the owner.
 
 ## Test the automatic relay
+Run `python3 -m scripts.check_costs` for a [read-only subscription check](docs/costs.md).
+
 See [subscription relay](docs/automatic.md) for a one-command synthetic handoff.
 See [local acceptance evidence and operator drills](docs/iteration-019.md).
 See [local event collection](docs/collector.md) for privacy, replay and the isolated marker test.

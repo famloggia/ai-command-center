@@ -72,7 +72,7 @@ class EndpointTests(unittest.TestCase):
         client.thread = "fixture"
         account = dict(account=dict(type="chatgpt", email="other@example.invalid"))
         usage = dict(ordinaryUsageAllowed=True, rateLimits=dict(
-            planType="plus", credits=dict(hasCredits=False, unlimited=False)))
+            planType="plus", spendControlReached=False, credits=dict(hasCredits=False, unlimited=False)))
         client.rpc = Mock(side_effect=[account, usage])
         self.assertRaises(RuntimeError, client.ask, "fixture")
         authorize.assert_called_once_with(account)

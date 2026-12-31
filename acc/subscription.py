@@ -10,7 +10,8 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from acc.codex_probe import Wire
-from acc.current_session import included, require
+from acc.costs import included
+from acc.current_session import require
 from acc.usage import FIELDS, counts
 from contracts.v1 import unique_fields
 

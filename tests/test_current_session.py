@@ -13,7 +13,7 @@ class BindingTests(unittest.TestCase):
         self.root = Path.cwd().resolve()
         self.thread = dict(id="fixture", modelProvider="openai", turns=[], cwd=str(self.root))
         self.usage = dict(ordinaryUsageAllowed=True, rateLimits=dict(
-            planType="plus", credits=dict(hasCredits=False, unlimited=False)))
+            planType="plus", spendControlReached=False, credits=dict(hasCredits=False, unlimited=False)))
 
     def verify(self, auth="chatgpt"):
         validate(dict(account=dict(type=auth)), self.usage, self.thread, "fixture", self.root)

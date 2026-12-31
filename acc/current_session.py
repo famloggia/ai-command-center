@@ -10,6 +10,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from acc.codex_probe import Wire
+from acc.costs import included
 
 ROOT = Path(__file__).resolve().parents[1]
 ORIGIN = "https://github.com/famloggia/ai-command-center.git"
@@ -18,15 +19,6 @@ ORIGIN = "https://github.com/famloggia/ai-command-center.git"
 def require(condition):
     if not condition:
         raise RuntimeError("Developer binding or included usage unavailable")
-
-
-def included(account, usage):
-    require(account["account"]["type"] == "chatgpt")
-    limits = usage["rateLimits"]
-    require(usage.get("ordinaryUsageAllowed") is True)
-    require(limits.get("planType") in {"plus", "pro", "prolite"})
-    require(limits["credits"]["hasCredits"] is False and limits["credits"]["unlimited"] is False)
-    require(not limits.get("spendControlReached") and not limits.get("rateLimitReachedType"))
 
 
 def validate(account, usage, thread, expected, root):
