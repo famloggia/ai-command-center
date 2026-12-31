@@ -20,3 +20,5 @@ Use --port 0 for an available port. Invalid flags exit 2 before opening
 storage. Startup failures exit 1. Check owner-only permissions and schema
 before retrying. GET /health checks current portfolio reads (503 on read
 failure), without exposing project data or measuring provider availability.
+
+Add `--resources` for a single [private worker snapshot](resources.md) at startup.
