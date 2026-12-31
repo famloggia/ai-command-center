@@ -1,8 +1,11 @@
+import subprocess
+import sys
+from unittest.mock import patch
 import tempfile
 import unittest
 from pathlib import Path
 
-from acc.current_session import exclusive, validate
+from acc.current_session import ORIGIN, check, exclusive, project_directory, validate
 
 
 class BindingTests(unittest.TestCase):
@@ -40,3 +43,56 @@ class BindingTests(unittest.TestCase):
                     self.fail("duplicate binding")
             with exclusive(directory):
                 pass
+
+
+class WorktreeTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name).resolve() / "repo"
+        self.root.mkdir()
+        self.git("init", "-q")
+        self.git("remote", "add", "origin", ORIGIN)
+
+    def git(self, *args):
+        subprocess.run(["git", *args], cwd=self.root, check=True, timeout=10)
+
+    def test_second_process_in_linked_worktree(self):
+        self.git("-c", "user.name=Fixture", "-c", "user.email=test@example.invalid",
+                 "commit", "-q", "--allow-empty", "-m", "fixture")
+        other = self.root.parent / "linked"
+        self.git("worktree", "add", "-q", "--detach", str(other))
+        probe = """
+import sys
+from acc.current_session import exclusive, project_directory
+try:
+    with exclusive(project_directory(sys.argv[1])):
+        pass
+except BlockingIOError:
+    sys.exit(23)
+"""
+        def attempt():
+            return subprocess.run([sys.executable, "-c", probe, str(other)], timeout=10).returncode
+
+        with exclusive(project_directory(self.root)):
+            self.assertEqual(attempt(), 23)
+        self.assertEqual(attempt(), 0)
+
+    def test_wrong_and_multiple_origins(self):
+        self.git("remote", "set-url", "origin", "wrong")
+        self.assertRaises(RuntimeError, project_directory, self.root)
+        self.git("remote", "set-url", "origin", ORIGIN)
+        self.git("remote", "set-url", "--add", "origin", "other")
+        self.assertRaises(RuntimeError, project_directory, self.root)
+
+    def test_nested_or_redirected_checkout(self):
+        nested = self.root / "nested"
+        nested.mkdir()
+        self.assertRaises(RuntimeError, project_directory, nested)
+        with patch.dict("os.environ", GIT_COMMON_DIR=str(nested)):
+            self.assertRaises(RuntimeError, project_directory, self.root)
+
+    def test_changed_thread_stops_before_server(self):
+        with patch.dict("os.environ", CODEX_THREAD_ID="other"), patch("subprocess.Popen") as popen:
+            self.assertRaises(RuntimeError, check, "fixture", self.root)
+            popen.assert_not_called()

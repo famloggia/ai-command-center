@@ -32,11 +32,27 @@ def validate(account, usage, thread, expected, root):
     require(not thread["turns"] and Path(thread["cwd"]).resolve(strict=True) == root)
 
 
-def check(expected):
+def project_directory(root):
+    root = Path(root).resolve(strict=True)
+    require(not any(key in os.environ for key in
+                    ("GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR",
+                     "GIT_CONFIG_PARAMETERS")))
+
+    def git(*args):
+        return subprocess.check_output(["git", *args], cwd=root, text=True,
+                                       stderr=subprocess.DEVNULL, timeout=5).splitlines()
+
+    require(git("rev-parse", "--show-toplevel") == [str(root)])
+    require(git("config", "--local", "--get-all", "remote.origin.url") == [ORIGIN])
+    require(git("remote", "get-url", "--all", "origin") == [ORIGIN])
+    common, = git("rev-parse", "--git-common-dir")
+    return (root / common).resolve(strict=True)
+
+
+def check(expected, directory):
     require(expected and Path.cwd().resolve() == ROOT)
-    remote = subprocess.check_output(["git", "remote", "get-url", "origin"],
-                                     stderr=subprocess.DEVNULL, text=True, timeout=5)
-    require(remote.strip() == ORIGIN)
+    require(os.getenv("CODEX_THREAD_ID") == expected)
+    require(project_directory(ROOT) == directory)
     with subprocess.Popen(["codex", "app-server", "--listen", "stdio://"],
                           stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                           stderr=subprocess.DEVNULL) as process:
@@ -77,10 +93,11 @@ def exclusive(root):
 
 @contextmanager
 def bound():
-    with exclusive(ROOT):
+    directory = project_directory(ROOT)
+    with exclusive(directory):
         expected = os.getenv("CODEX_THREAD_ID")
-        check(expected)
-        yield lambda: check(expected)
+        check(expected, directory)
+        yield lambda: check(expected, directory)
 
 
 if __name__ == "__main__":
