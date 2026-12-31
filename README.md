@@ -6,7 +6,7 @@
 and the existing developer. The optional automatic pilot uses two subscription turns. No production release has been published.
 See the [local project registry](docs/project-registry.md) and
 [read-only GitHub verification](docs/github.md). Run
-`python3 -m acc.github --current --sync` for a [backlog summary](docs/github.md#read-only-backlog-sync). See the
+`python3 -m acc.github --current --sync` for a [backlog summary](docs/github.md#read-only-backlog-sync). See [recovery and local audit](docs/github.md#recovery-and-local-audit) and the
 [workflow preview and approval guide](docs/workflow.md). Real token receipt
 validation remains tracked separately in [#77](https://github.com/famloggia/ai-command-center/issues/77).
 

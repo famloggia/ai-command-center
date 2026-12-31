@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from acc.github import LIMIT, Parser, RateLimit, check, get, positive, registered
-from acc.github_sync import Sync
+from acc.github_sync import Sync, emit
 from acc.progress import STATES
 from contracts.v1 import unique_fields
 
@@ -78,7 +78,7 @@ def _append(mapping, credential, number, body):
 def propose(mapping, project, field, number, target, credential, *, confirm=None, recheck=None):
     """Trusted local caller supplies approval and catalog callbacks only in write mode."""
     check(mapping.account and target in STATES and positive(number) and positive(project) and positive(field))
-    sync = Sync(mapping, project, (field,))
+    sync = Sync(mapping, project, (field,), audit=emit, actor="workflow")
 
     def read():
         return observe(sync.read(credential, refresh=True), number, field)
