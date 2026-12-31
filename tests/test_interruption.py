@@ -40,3 +40,8 @@ class InterruptTests(unittest.TestCase):
     def test_protect_current_developer(self):
         self.assertRaises(RuntimeError, self.client.interrupt_probe)
         self.wire.send.assert_not_called()
+
+    def test_early_terminal_never_triggers_interrupt(self):
+        self.wire.receive.side_effect = [self.end, self.start]
+        self.assertRaises(RuntimeError, self.client.interrupt_probe)
+        self.assertEqual(self.wire.send.call_count, 1)

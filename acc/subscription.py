@@ -5,6 +5,7 @@ import shutil
 import subprocess
 import tempfile
 import time
+from collections import deque
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -25,12 +26,18 @@ class Endpoint:
         self.deadline = time.monotonic() + 120
         self.calls = 0
         self.thread = None
+        self.pending = deque()
+        self.seen = set()
+        self.failed = False
 
     def receive(self):
         message = self.wire.receive(self.deadline)
         require(not ("method" in message and "id" in message))
         require(message.get("method") != "error")
         return message
+
+    def next_event(self):
+        return self.pending.popleft() if self.pending else self.receive()
 
     def rpc(self, method, **params):
         self.seq += 1
@@ -40,6 +47,9 @@ class Endpoint:
             if "id" in msg:
                 require(type(msg["id"]) is int and msg["id"] == self.seq)
                 return msg["result"]
+            if msg.get("method") in ("item/started", "item/completed", "turn/completed"):
+                require(method == "turn/start" and len(self.pending) < 32)
+                self.pending.append(msg)
 
     def gate(self):
         account = self.rpc("account/read", refreshToken=False)
@@ -70,19 +80,21 @@ class Endpoint:
                           input=[dict(type="text", text=prompt)],
                           sandboxPolicy=dict(type="readOnly", networkAccess=False))
         turn = result["turn"]["id"]
-        require(isinstance(turn, str) and turn)
+        require(isinstance(turn, str) and turn and turn not in self.seen)
+        self.seen.add(turn)
         return turn
 
     def interrupt_probe(self):
         require(self.calls == 0 and self.thread != os.getenv("CODEX_THREAD_ID"))
         turn = self._start("Return a synthetic example of a marker request.", SCHEMA)
+        require(not any(m["method"] == "turn/completed" for m in self.pending))
         self.calls = 2  # Retire this endpoint even when termination is inconclusive.
         self.seq += 1
         self.wire.send(dict(id=self.seq, method="turn/interrupt",
                             params=dict(threadId=self.thread, turnId=turn)))
         ack = stopped = False
         while not (ack and stopped):
-            msg = self.receive()
+            msg = self.next_event()
             if "id" in msg:
                 require(type(msg["id"]) is int and msg["id"] == self.seq
                         and msg.get("result") == {} and not ack)
@@ -95,10 +107,13 @@ class Endpoint:
                 stopped = True
 
     def ask(self, prompt, schema=SCHEMA):
+        require(not self.failed)
+        self.failed = True
         turn = self._start(prompt, schema)
         answer = None
         while True:
-            msg = self.receive()
+            msg = self.next_event()
+            require("id" not in msg)
             method = msg.get("method")
             if method not in ("item/started", "item/completed", "turn/completed"):
                 continue
@@ -108,6 +123,8 @@ class Endpoint:
                 final = data["turn"]
                 require(final["id"] == turn and final["status"] == "completed"
                         and not final.get("error") and answer is not None)
+                require(not self.pending)
+                self.failed = False
                 return answer
             item = data["item"]
             require(data["turnId"] == turn and item["type"] in

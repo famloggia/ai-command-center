@@ -60,3 +60,24 @@ Python with an empty environment. The temporary directory is removed on exit.
 This provides filesystem separation for trusted fixture code. It is not
 a security boundary for arbitrary code. No change to the live calculator
 is applied. Review a separate product change before adopting the optimization.
+
+## Two additional isolated tasks
+
+Run `python3 -m acc.cases --isolated` from the existing developer session
+for two opt-in included turns. Keep commit 358bad6 in the full clone.
+Each task has a new ephemeral thread, random ticket and fresh temporary
+directory. The launcher checks the developer binding after each task.
+Unknown fields, stale tickets and unverified outcomes stop the run.
+
+- Release validation reproduces a misleading 100% for R1 when an incomplete
+  issue has trailing whitespace in its release. The model selects a policy
+  and supplies examples. Only rejection permits the locally authored guard.
+  Six existing tests must pass before and after the edit.
+- Color validation uses four model-designed strings as JSON data. The
+  original registry and three reviewed mutations must produce distinct
+  expected results for short, long and nonhexadecimal values.
+
+No model text is executed. Temporary directories and isolated Python
+separate trusted snapshots from the checkout. The calculator and registry
+remain unchanged. A real release-label change requires its own data migration
+review because existing snapshots might contain padded labels.

@@ -52,7 +52,7 @@ def main():
     required = {"test_contracts", "test_privacy", "test_release", "test_adapter",
                 "test_bridge", "test_codex_probe", "test_current_session", "test_relay",
                 "test_subscription", "test_automatic", "test_interruption",
-                "test_trial", "test_hierarchy_trial"}
+                "test_trial", "test_hierarchy_trial", "test_cases"}
     modules = set(test_modules(suites))
     require(required <= modules, "required suites discovered")
     result = unittest.TextTestRunner(stream=io.StringIO()).run(suites)
