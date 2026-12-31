@@ -1,8 +1,9 @@
 # AI Command Center
 
 **Status: R1 verified for local development. R2 in progress.** The
-[adapter contract](docs/adapter.md) includes an offline simulation only.
-Live inference remains disabled. No production release has been published.
+[adapter contract](docs/adapter.md) includes an offline simulation. A
+[guided relay](docs/guided-relay.md) tests a synthetic exchange with ChatGPT
+and the existing developer. Autonomous model calls remain disabled. No production release has been published.
 See the [local project registry](docs/project-registry.md).
 
 Run `python3 -m scripts.check_release` in a clean checkout. See the [Definition of Done and release checks](docs/definition-of-done.md).
