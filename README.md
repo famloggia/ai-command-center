@@ -43,6 +43,10 @@ Run `python3 -m scripts.check_dispatch sample-one handoffs.html` to see
 [dependency checks and recovery](docs/dispatch.md) across local restarts.
 Choose fresh names for each run.
 
+Open **Approvazioni demo** in the local portfolio or run
+`python3 -m acc.approvals --demo approvals.html` to try
+[autonomy modes and expiring approvals](docs/approvals.md).
+
 ## Test the automatic relay
 Run `python3 -m scripts.check_costs` for a [read-only subscription check](docs/costs.md).
 

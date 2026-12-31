@@ -12,6 +12,7 @@ from urllib.parse import parse_qsl
 
 from acc.console import snapshot
 from acc.team_ui import render as render_team
+from acc.approvals import render as render_approvals
 from acc.dashboard import dashboard
 from acc.progress import InvalidRelease, progress, scope
 from acc.storage import verify
@@ -132,7 +133,7 @@ def serve(registry, sample, port, resources=False):
             if self.headers.get("Host") != f"127.0.0.1:{self.server.server_port}":
                 return self.send_error(403)
             route, _, query = self.path.partition("?")
-            if route != "/usage-data" and self.path not in ("/", "/health", "/console", "/events", "/usage", "/team"):
+            if route != "/usage-data" and self.path not in ("/", "/health", "/console", "/events", "/usage", "/team", "/approvals"):
                 return self.send_error(404)
             try:
                 mime = "text/html"
@@ -150,6 +151,8 @@ def serve(registry, sample, port, resources=False):
                         return self.send_error(400)
                     mime = "application/json"
                     body = json.dumps(data).encode()
+                elif self.path == "/approvals":
+                    body = render_approvals().encode()
                 elif self.path == "/team":
                     body = render_team().encode()
                 elif self.path == "/usage":

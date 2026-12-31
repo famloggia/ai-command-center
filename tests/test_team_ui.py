@@ -8,6 +8,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from acc.team_ui import DEMO, render
+from acc.approvals import render as render_approvals
 
 
 def payload(page):
@@ -73,14 +74,16 @@ class TeamEditor(unittest.TestCase):
                 url = urlsplit(server.stdout.readline().strip())
                 self.assertEqual(url.hostname, "127.0.0.1")
                 for method, path, status in (("GET", "/team", 200), ("GET", "/team?x", 404),
-                                             ("POST", "/team", 501)):
+                                             ("POST", "/team", 501), ("GET", "/approvals", 200),
+                                             ("GET", "/approvals?x", 404), ("POST", "/approvals", 501)):
                     conn = http.client.HTTPConnection(url.netloc, timeout=5)
                     try:
                         conn.request(method, path)
                         response = conn.getresponse()
                         self.assertEqual(response.status, status)
                         if status == 200:
-                            self.assertEqual(response.read(), render().encode())
+                            expected = render() if path == "/team" else render_approvals()
+                            self.assertEqual(response.read(), expected.encode())
                     finally:
                         conn.close()
             finally:
