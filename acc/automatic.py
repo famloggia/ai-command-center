@@ -6,6 +6,7 @@ from dataclasses import replace
 
 from acc.bridge import DEMO
 from acc.current_session import bound
+from acc.permissions import MarkerPermissions
 from acc.relay import exchange
 from acc.subscription import endpoint
 
@@ -22,7 +23,8 @@ def run(client, recheck, report):
             report("Requesting synthetic order.")
         responses.append(client.ask(prompt))
 
-    exchange(grant, recheck, lambda: responses[-1], send)
+    exchange(grant, recheck, MarkerPermissions([(grant, recheck)]),
+             lambda: responses[-1], send)
     report("PASS matched order, command result and receipt")
 
 

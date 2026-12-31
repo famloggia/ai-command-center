@@ -9,6 +9,7 @@ from dataclasses import replace
 
 from acc.bridge import Bridge, DEMO, VERSION, arguments
 from acc.current_session import bound
+from acc.permissions import MarkerPermissions
 from contracts.v1 import unique_fields
 
 
@@ -22,7 +23,8 @@ def receive(deadline):
     return json.loads(line, object_pairs_hook=unique_fields)
 
 
-def exchange(grant, recheck, read, emit, factory=Bridge):
+def exchange(grant, recheck, permissions, read, emit, factory=Bridge):
+    permissions.claim(grant, recheck)
     scope = dict(project=grant.session.project_id, task=grant.task_id,
                  correlation=grant.correlation_id)
     order = dict(scope, action="run_marker")
@@ -31,12 +33,12 @@ def exchange(grant, recheck, read, emit, factory=Bridge):
          + json.dumps(order))
     if read() != order:
         raise ValueError("invalid handoff")
-    recheck()
     bridge = factory(grant)
     bridge.request(dict(jsonrpc="2.0", id=1, method="initialize",
                         params=dict(protocolVersion=VERSION, capabilities={},
                                     clientInfo=dict(name="acc-guided", version="1"))))
     bridge.request(dict(jsonrpc="2.0", method="notifications/initialized"))
+    permissions.verify(grant, recheck)
     reply = bridge.request(dict(jsonrpc="2.0", id=2, method="tools/call",
                                 params=dict(name="acc_probe", arguments=arguments(grant))))
     result = reply["result"]
@@ -46,7 +48,7 @@ def exchange(grant, recheck, read, emit, factory=Bridge):
     if terminal != dict(arguments(grant), phase="finish", exitCode=0):
         raise RuntimeError("unverified terminal")
     # Authorization may have changed while the marker was running.
-    recheck()
+    permissions.verify(grant, recheck)
     receipt = dict(scope, phase="finish", exitCode=0)
     emit("Local developer result " + json.dumps(receipt) +
          ". If this matches the request and succeeded, reply only with one JSON object "
@@ -54,7 +56,7 @@ def exchange(grant, recheck, read, emit, factory=Bridge):
          "acknowledged. No other fields or markdown.")
     if read() != dict(scope, action="acknowledged"):
         raise ValueError("invalid receipt")
-    recheck()
+    permissions.verify(grant, recheck)
 
 
 def main():
@@ -62,7 +64,8 @@ def main():
         grant = replace(DEMO, task_id="task_" + secrets.token_hex(6),
                         correlation_id="corr_" + secrets.token_hex(12))
         deadline = time.monotonic() + 300
-        exchange(grant, recheck, lambda: receive(deadline), lambda text: print(text, flush=True))
+        exchange(grant, recheck, MarkerPermissions([(grant, recheck)]),
+                 lambda: receive(deadline), lambda text: print(text, flush=True))
         print("PASS guided relay, exact request, local marker exit 0 and matching receipt")
 
 

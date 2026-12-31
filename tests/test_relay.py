@@ -6,6 +6,7 @@ from unittest.mock import Mock, patch
 
 from acc.adapter import Event
 from acc.bridge import Bridge, DEMO
+from acc.permissions import MarkerPermissions
 from acc.relay import exchange, receive
 
 
@@ -19,7 +20,8 @@ class RelayTests(unittest.TestCase):
         self.preflight = Mock()
 
     def relay(self, first, last):
-        exchange(DEMO, self.preflight, iter([first, last]).__next__, self.output.append,
+        exchange(DEMO, self.preflight, MarkerPermissions([(DEMO, self.preflight)]),
+                 iter([first, last]).__next__, self.output.append,
                  lambda grant: Bridge(grant, self.dispatch))
 
     def test_round_trip(self):
@@ -78,7 +80,8 @@ class RelayTests(unittest.TestCase):
         self.assertRaises(ValueError, self.relay, self.request, receipt)
         self.dispatch.assert_called_once_with(DEMO)
         dispatch = Mock(return_value=(Event(other, "finish", False), 0))
-        exchange(other, self.preflight, iter([order, receipt]).__next__, self.output.append,
+        exchange(other, self.preflight, MarkerPermissions([(other, self.preflight)]),
+                 iter([order, receipt]).__next__, self.output.append,
                  lambda grant: Bridge(grant, dispatch))
         dispatch.assert_called_once_with(other)
         self.assertNotIn("project_demo", self.output[-1])

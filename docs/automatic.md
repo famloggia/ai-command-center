@@ -136,3 +136,21 @@ immediate reacquisition without deleting the lock directory. A new launch
 must validate the developer again and use a fresh ticket. An interrupted
 command may already have run. Never infer success, resume it or retry it
 automatically. Reconcile any uncertain outcome before requesting new work.
+
+## Project permissions and replay
+
+The trusted launcher supplies one fixed marker ticket and its developer
+binding per allowed synthetic project. Incoming JSON cannot register a
+sender or add a permission. Both guided and automatic exchanges claim
+the ticket before emitting the order. The claim is atomic and single-use,
+even on failure. Revoking a project in the local policy affects only that
+project. Authorization is checked before command dispatch, before sharing
+the result and before confirming the receipt. Revocation cannot undo work
+already dispatched or recall output already sent.
+
+    python3 -m unittest discover -s tests -p test_permissions.py
+
+This is an in-memory policy for a trusted process. Each launch creates
+fresh random task and correlation identifiers. Old orders fail the new
+challenge. No durable command ledger, remote revocation service or
+cross-machine deduplication is provided. The CLI only enables the demo.
