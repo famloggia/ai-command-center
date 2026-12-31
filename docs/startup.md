@@ -1,5 +1,7 @@
 # ACC-012 · Local startup
 
+For an installation outside the checkout, see the [local kit](distribution.md).
+
 Use Python 3.9+ with SQLite from the checkout root. No package install,
 provider, API key or paid service is needed. Try these commands in order.
 
