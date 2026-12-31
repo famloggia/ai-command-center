@@ -152,5 +152,41 @@ already dispatched or recall output already sent.
 
 This is an in-memory policy for a trusted process. Each launch creates
 fresh random task and correlation identifiers. Old orders fail the new
-challenge. No durable command ledger, remote revocation service or
+challenge. No remote revocation service or
 cross-machine deduplication is provided. The CLI only enables the demo.
+
+## Persistent local marker history
+
+Both launchers use one private SQLite file under the OS user's home in
+`.ai-command-center-history-<origin digest>/markers.sqlite`. Independent
+clones with the canonical origin share it. The directory is mode 0700,
+the file 0600. Rows retain a sequence number, phase and SHA-256 digests
+of the synthetic project, task and correlation keys. There are no raw
+identifiers, prompts, addresses, command strings or results in the rows.
+Keep this directory private and outside cloud sync. Retain the small
+records while replay prevention is required. Deleting the directory or
+restoring older data loses protection for missing records.
+
+A committed reservation precedes dispatch. The same task or correlation
+cannot be reserved twice for the same project, including after retirement.
+An unresolved record also blocks fresh tickets before the next order.
+
+    python3 -m scripts.review_marker status
+
+- `dispatching` means the command may have run. Do not retry.
+- `result` means marker exit 0 was verified but final confirmation was
+  not recorded. Do not infer receipt.
+- `confirmed` requires the matching receipt and final authorization.
+- `retired` records a reviewed unresolved outcome without asserting success.
+
+Only after independent review of the outcome and a decision to abandon the
+old ticket, use the exact sequence and phase shown by status locally.
+
+    python3 -m scripts.review_marker retire-reviewed SEQUENCE PHASE
+
+This checks the developer binding and refuses stale review requests.
+It never dispatches anything. If uncertain, keep the block. The check
+requires the existing authenticated developer and available usage.
+No automatic retry, remote history or semantic comparison of new tasks.
+Use `python3 -m unittest discover -s tests -p test_journal.py` for
+disposable restart tests.

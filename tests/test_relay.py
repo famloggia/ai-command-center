@@ -20,7 +20,7 @@ class RelayTests(unittest.TestCase):
         self.preflight = Mock()
 
     def relay(self, first, last):
-        exchange(DEMO, self.preflight, MarkerPermissions([(DEMO, self.preflight)]),
+        exchange(DEMO, self.preflight, MarkerPermissions([(DEMO, self.preflight)]), Mock(),
                  iter([first, last]).__next__, self.output.append,
                  lambda grant: Bridge(grant, self.dispatch))
 
@@ -80,7 +80,7 @@ class RelayTests(unittest.TestCase):
         self.assertRaises(ValueError, self.relay, self.request, receipt)
         self.dispatch.assert_called_once_with(DEMO)
         dispatch = Mock(return_value=(Event(other, "finish", False), 0))
-        exchange(other, self.preflight, MarkerPermissions([(other, self.preflight)]),
+        exchange(other, self.preflight, MarkerPermissions([(other, self.preflight)]), Mock(),
                  iter([order, receipt]).__next__, self.output.append,
                  lambda grant: Bridge(grant, dispatch))
         dispatch.assert_called_once_with(other)

@@ -9,6 +9,7 @@ from dataclasses import replace
 
 from acc.bridge import Bridge, DEMO, VERSION, arguments
 from acc.current_session import bound
+from acc.journal import journal
 from acc.permissions import MarkerPermissions
 from contracts.v1 import unique_fields
 
@@ -23,8 +24,9 @@ def receive(deadline):
     return json.loads(line, object_pairs_hook=unique_fields)
 
 
-def exchange(grant, recheck, permissions, read, emit, factory=Bridge):
+def exchange(grant, recheck, permissions, history, read, emit, factory=Bridge):
     permissions.claim(grant, recheck)
+    history.ready(grant)
     scope = dict(project=grant.session.project_id, task=grant.task_id,
                  correlation=grant.correlation_id)
     order = dict(scope, action="run_marker")
@@ -39,14 +41,17 @@ def exchange(grant, recheck, permissions, read, emit, factory=Bridge):
                                     clientInfo=dict(name="acc-guided", version="1"))))
     bridge.request(dict(jsonrpc="2.0", method="notifications/initialized"))
     permissions.verify(grant, recheck)
+    history.reserve(grant)
     reply = bridge.request(dict(jsonrpc="2.0", id=2, method="tools/call",
                                 params=dict(name="acc_probe", arguments=arguments(grant))))
     result = reply["result"]
     if reply["id"] != 2 or result["isError"]:
         raise RuntimeError("unverified dispatch")
     terminal = json.loads(result["content"][0]["text"], object_pairs_hook=unique_fields)
-    if terminal != dict(arguments(grant), phase="finish", exitCode=0):
+    if (terminal != dict(arguments(grant), phase="finish", exitCode=0)
+            or type(terminal["exitCode"]) is not int):
         raise RuntimeError("unverified terminal")
+    history.advance(grant, "result")
     # Authorization may have changed while the marker was running.
     permissions.verify(grant, recheck)
     receipt = dict(scope, phase="finish", exitCode=0)
@@ -57,14 +62,15 @@ def exchange(grant, recheck, permissions, read, emit, factory=Bridge):
     if read() != dict(scope, action="acknowledged"):
         raise ValueError("invalid receipt")
     permissions.verify(grant, recheck)
+    history.advance(grant, "confirmed")
 
 
 def main():
-    with bound() as recheck:
+    with bound() as recheck, journal() as history:
         grant = replace(DEMO, task_id="task_" + secrets.token_hex(6),
                         correlation_id="corr_" + secrets.token_hex(12))
         deadline = time.monotonic() + 300
-        exchange(grant, recheck, MarkerPermissions([(grant, recheck)]),
+        exchange(grant, recheck, MarkerPermissions([(grant, recheck)]), history,
                  lambda: receive(deadline), lambda text: print(text, flush=True))
         print("PASS guided relay, exact request, local marker exit 0 and matching receipt")
 
@@ -74,4 +80,4 @@ if __name__ == "__main__":
         main()
     except (OSError, RuntimeError, ValueError, KeyError, TypeError, IndexError,
             subprocess.SubprocessError, KeyboardInterrupt):
-        sys.exit("STOP incomplete relay. No automatic retry. Check provider and receipt.")
+        sys.exit("STOP incomplete relay. No retry. Run python3 -m scripts.review_marker status.")

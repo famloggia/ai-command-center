@@ -48,3 +48,7 @@ Do not interrupt the active developer to simulate a turn cancellation.
 
 See [shared usage](https://help.openai.com/en/articles/20001625-understanding-chatgpt-and-codex-shared-usage-limits)
 and [app-server](https://learn.chatgpt.com/docs/app-server).
+
+The guided and automatic marker share [local outcome history](automatic.md#persistent-local-marker-history).
+Review an unresolved marker before requesting another one. Never retry
+an interrupted command to recover a missing receipt.

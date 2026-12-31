@@ -23,7 +23,7 @@ class PermissionTests(unittest.TestCase):
 
     def deliver(self, receipt=None):
         replies = iter([self.order, self.receipt if receipt is None else receipt])
-        exchange(DEMO, self.sender, self.policy, replies.__next__, self.emit,
+        exchange(DEMO, self.sender, self.policy, Mock(), replies.__next__, self.emit,
                  lambda grant: Bridge(grant, self.dispatch))
 
     def test_explicit_scope_and_sender(self):
@@ -84,6 +84,6 @@ class PermissionTests(unittest.TestCase):
         fresh = replace(DEMO, task_id="task_fresh", correlation_id="corr_fresh")
         permissions = MarkerPermissions([(fresh, self.sender)])
         with self.assertRaises(ValueError):
-            exchange(fresh, self.sender, permissions, lambda: self.order, self.emit,
+            exchange(fresh, self.sender, permissions, Mock(), lambda: self.order, self.emit,
                      lambda grant: Bridge(grant, self.dispatch))
         self.dispatch.assert_not_called()
