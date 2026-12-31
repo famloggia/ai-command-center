@@ -44,8 +44,8 @@ from the event contract.
 
 A plan describes possible assignments. It does not record running agents,
 provide independent review, reserve capacity, expire assignments, persist
-a roster or change the single-developer lock. Team size recommendations,
-owner approval and provisioning belong to later work. The CLI uses only
+a roster or change the single-developer lock. The [size comparison](sizing.md)
+uses this plan as a baseline. Owner approval and provisioning remain separate. The CLI uses only
 standard input and output and makes no service requests.
 
 Run `python3 -m unittest discover -s tests -p test_team.py -v` offline.
