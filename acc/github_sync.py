@@ -2,7 +2,7 @@
 import re
 import time
 from copy import deepcopy
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from urllib.parse import parse_qs, urlencode, urlsplit
 
 from acc.github import Mapping, check, positive, request, verify
@@ -55,6 +55,7 @@ class Snapshot:
     milestones: dict
     fields: dict
     project_requested: bool
+    revisions: dict = field(default_factory=dict)
 
     def summary(self):
         return dict(issues=len(self.issues), milestones=len(self.milestones),
@@ -82,7 +83,7 @@ class Sync:
         if self._last is not None and not mapping.account and not refresh and time.monotonic() < self._expires:
             return deepcopy(self._last)
         root = "/repos/" + mapping.repository
-        milestones, issues, board = {}, {}, {}
+        milestones, issues, board, revisions = {}, {}, {}, {}
         for m in rows(root + "/milestones", {"state": "all"}, credential, mapping.repository_id):
             check(type(m["title"]) is str and positive(m["number"]) and m["state"] in ("open", "closed"))
             insert(milestones, m["id"], dict(number=m["number"], title=m["title"], state=m["state"]))
@@ -96,6 +97,7 @@ class Sync:
             check(mid is None or (positive(mid) and mid in milestones))
             check(type(i["labels"]) is list and all(type(label["name"]) is str for label in i["labels"]))
             labels = sorted({label["name"] for label in i["labels"]})
+            insert(revisions, ("issue", i["id"]), i.get("updated_at"))
             insert(issues, i["id"], dict(number=i["number"], title=i["title"], state=i["state"],
                                          milestone=mid, labels=labels))
         for records in (issues, milestones):
@@ -121,8 +123,9 @@ class Sync:
                     if field["id"] in fields:
                         check(positive(field["id"]))
                         insert(values, field["id"], (field["name"], field["value"]))
+                insert(revisions, ("item", key), (item["id"], item.get("updated_at")))
                 insert(board, key, values)
-        snapshot = Snapshot(issues, milestones, board, bool(project))
+        snapshot = Snapshot(issues, milestones, board, bool(project), revisions)
         if not mapping.account:
             self._last = snapshot
         self._expires = time.monotonic() + 60
