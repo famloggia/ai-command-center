@@ -62,15 +62,40 @@ class Endpoint:
         require(isinstance(thread["id"], str) and thread["id"])
         self.thread = thread["id"]
 
-    def ask(self, prompt):
+    def _start(self, prompt, schema):
         require(self.thread and self.calls < 2)
         self.calls += 1
         self.gate()
-        result = self.rpc("turn/start", threadId=self.thread, outputSchema=SCHEMA,
+        result = self.rpc("turn/start", threadId=self.thread, outputSchema=schema,
                           input=[dict(type="text", text=prompt)],
                           sandboxPolicy=dict(type="readOnly", networkAccess=False))
         turn = result["turn"]["id"]
         require(isinstance(turn, str) and turn)
+        return turn
+
+    def interrupt_probe(self):
+        require(self.calls == 0 and self.thread != os.getenv("CODEX_THREAD_ID"))
+        turn = self._start("Return a synthetic example of a marker request.", SCHEMA)
+        self.calls = 2  # Retire this endpoint even when termination is inconclusive.
+        self.seq += 1
+        self.wire.send(dict(id=self.seq, method="turn/interrupt",
+                            params=dict(threadId=self.thread, turnId=turn)))
+        ack = stopped = False
+        while not (ack and stopped):
+            msg = self.receive()
+            if "id" in msg:
+                require(type(msg["id"]) is int and msg["id"] == self.seq
+                        and msg.get("result") == {} and not ack)
+                ack = True
+            elif msg.get("method") == "turn/completed":
+                data = msg["params"]
+                final = data["turn"]
+                require(not stopped and data["threadId"] == self.thread
+                        and final["id"] == turn and final["status"] == "interrupted")
+                stopped = True
+
+    def ask(self, prompt, schema=SCHEMA):
+        turn = self._start(prompt, schema)
         answer = None
         while True:
             msg = self.receive()
