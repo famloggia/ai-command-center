@@ -27,6 +27,9 @@ See [local token accounting](docs/usage.md) to inspect coverage without starting
 
 See [private daily exports and retention](docs/retention.md) for CSV, JSON and consent-based cleanup.
 
+## Iteration and release dashboard
+See the [read-only dashboard](docs/releases.md) for verified totals, issue history and unresolved prerequisites.
+
 ## Try the portfolio
 Open **Consumi** for the [local usage dashboard](docs/dashboard.md) and [telemetry alerts](docs/alerts.md).
 
