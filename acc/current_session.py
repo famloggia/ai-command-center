@@ -17,13 +17,17 @@ def require(condition):
         raise RuntimeError("Developer binding or included usage unavailable")
 
 
-def validate(account, usage, thread, expected, root):
+def included(account, usage):
     require(account["account"]["type"] == "chatgpt")
     limits = usage["rateLimits"]
     require(usage.get("ordinaryUsageAllowed") is True)
     require(limits.get("planType") in {"plus", "pro", "prolite"})
     require(limits["credits"]["hasCredits"] is False and limits["credits"]["unlimited"] is False)
     require(not limits.get("spendControlReached") and not limits.get("rateLimitReachedType"))
+
+
+def validate(account, usage, thread, expected, root):
+    included(account, usage)
     require(expected and thread["id"] == expected and thread["modelProvider"] == "openai")
     require(not thread["turns"] and Path(thread["cwd"]).resolve(strict=True) == root)
 
