@@ -45,6 +45,8 @@ def exchange(grant, recheck, read, emit, factory=Bridge):
     terminal = json.loads(result["content"][0]["text"], object_pairs_hook=unique_fields)
     if terminal != dict(arguments(grant), phase="finish", exitCode=0):
         raise RuntimeError("unverified terminal")
+    # Authorization may have changed while the marker was running.
+    recheck()
     receipt = dict(scope, phase="finish", exitCode=0)
     emit("Local developer result " + json.dumps(receipt) +
          ". If this matches the request and succeeded, reply only with one JSON object "

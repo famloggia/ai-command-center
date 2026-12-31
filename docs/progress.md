@@ -22,3 +22,14 @@ A revision string alone cannot prove acceptance.
   same release for both snapshots. Missing history produces unknown changes.
 
 Reproduce with `python3 -m unittest discover -s tests -p test_progress.py -v`.
+
+Release filters and all item labels must be nonempty strings with no
+leading or trailing whitespace. Interior spaces are valid. Reject ambiguous
+observations before storage, even when a row would be filtered out.
+For example, one accepted R1 and one unfinished R1 with a trailing space
+must fail validation. Correcting both labels to R1 yields 1/2 (50%).
+
+For existing stored observations the portfolio shows “Release da correggere”
+and no percentage for an ambiguous latest sample. An ambiguous previous
+sample contributes no comparison. Submit a corrected snapshot with a newer
+timestamp. Stored history and unrelated projects remain untouched.

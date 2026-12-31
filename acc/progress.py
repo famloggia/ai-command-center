@@ -4,7 +4,18 @@ import re
 STATES = {"TODO", "DOING", "VERIFY", "DEPLOYED", "DONE", "BLOCKED", "DECISION"}
 
 
+class InvalidRelease(ValueError):
+    """The snapshot or filter cannot identify an unambiguous release."""
+
+
+def validate_release(value):
+    if not isinstance(value, str) or not value or value.strip() != value:
+        raise InvalidRelease("expected a release without surrounding whitespace")
+
+
 def scope(items, release):
+    if release is not None:
+        validate_release(release)
     if items is None:
         return None
     if not isinstance(items, list):
@@ -20,8 +31,7 @@ def scope(items, release):
             raise ValueError("invalid or duplicate issue")
         if type(item.get("eligible")) is not bool:
             raise ValueError("explicit eligibility required")
-        if not isinstance(item.get("release"), str) or not item["release"].strip():
-            raise ValueError("release required")
+        validate_release(item.get("release"))
         state = item.get("state")
         if state is not None and (not isinstance(state, str) or state not in STATES):
             raise ValueError("invalid status")

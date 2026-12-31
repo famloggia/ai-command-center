@@ -81,3 +81,23 @@ No model text is executed. Temporary directories and isolated Python
 separate trusted snapshots from the checkout. The calculator and registry
 remain unchanged. A real release-label change requires its own data migration
 review because existing snapshots might contain padded labels.
+
+## Local project boundary
+
+The relay checks the checkout root, the single locally configured origin
+and its effective Git URL against the canonical repository. A second
+cooperating process in a linked worktree must stop before contacting Codex.
+The lock covers the shared Git directory for the duration of the exchange.
+Independent clones and clients that ignore the lock are outside this scope.
+A matching remote alone cannot authenticate a sender. The current thread
+and included usage are checked separately.
+
+    python3 -m unittest discover -s tests -p test_current_session.py
+    python3 -m acc.current_session
+
+The first command uses temporary repositories. The second reads session
+metadata without initiating a model turn.
+
+The marker exchange rechecks developer authorization before dispatch,
+before sharing the result and after the receipt. Losing authorization
+after dispatch cannot undo a completed command. Stop without retrying.

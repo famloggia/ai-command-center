@@ -1,3 +1,4 @@
+import json
 import os
 import subprocess
 import sys
@@ -85,3 +86,30 @@ class PortfolioTests(unittest.TestCase):
             proc.terminate()
             proc.wait(timeout=5)
             proc.stdout.close()
+
+    def test_bad_release_rejected_before_storage(self):
+        bad = dict(self.data, items=self.data["items"] + [
+            dict(id=2, eligible=True, release="R1 ", state="TODO")])
+        for sample in (bad, dict(self.data, release=" R1")):
+            self.assertRaises(ValueError, observe, self.reg, "project_a", sample, self.now)
+        self.assertTrue(all(row["percent"] is None for row in portfolio(self.reg)))
+
+    def test_legacy_padding_isolated_and_history_preserved(self):
+        bad = dict(self.data, items=self.data["items"] + [
+            dict(id=2, eligible=True, release="R1 ", state="TODO")])
+        with self.reg.connection() as db:
+            db.execute("INSERT INTO observations(project_id,observed,payload) VALUES(?,?,?)",
+                       ("project_a", bad["observed"], json.dumps(bad)))
+        observe(self.reg, "project_b", self.data, self.now)
+        a, b = sorted(portfolio(self.reg), key=lambda row: row["name"])
+        self.assertIsNone(a["percent"])
+        self.assertEqual(a["release"], "Release da correggere")
+        self.assertEqual(b["percent"], 100)
+        observe(self.reg, "project_a", dict(self.data, observed="2026-12-31T00:00:00Z"), self.now)
+        a = next(row for row in portfolio(self.reg) if row["name"] == "a")
+        self.assertEqual(a["percent"], 100)
+        self.assertIsNone(a["previous_total"])
+        with self.reg.connection() as db:
+            saved, = db.execute("SELECT payload FROM observations WHERE project_id=? AND observed=?",
+                                ("project_a", bad["observed"])).fetchone()
+        self.assertEqual(json.loads(saved), bad)

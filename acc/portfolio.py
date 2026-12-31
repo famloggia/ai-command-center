@@ -8,7 +8,7 @@ from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
-from acc.progress import progress, scope
+from acc.progress import InvalidRelease, progress, scope
 from acc.storage import verify
 from acc.registry import Registry, label, require
 from contracts.v1 import unique_fields
@@ -70,6 +70,13 @@ def portfolio(registry):
             samples = [json.loads(r[0]) for r in db.execute(
                 "SELECT payload FROM observations WHERE project_id=? ORDER BY observed DESC LIMIT 2",
                 (key,))]
+            # Preserve old observations on disk. Never substitute an older
+            # score for an ambiguous current observation.
+            for index, sample in enumerate(samples):
+                try:
+                    scope(sample["items"], sample["release"])
+                except InvalidRelease:
+                    samples[index] = dict(sample, items=None, release="Release da correggere")
             rows.append(summary(project["name"], project["repository"], archived,
                                 *(samples or [None])))
             events = db.execute(

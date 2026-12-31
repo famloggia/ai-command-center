@@ -35,8 +35,8 @@ if the installed protocol cannot report the required fields.
 The five-minute input window uses fresh synthetic task and correlation
 values. Only the demo is allowed. No real project data, session identifiers,
 transcripts or credentials belong in the chat or in public evidence.
-A directory lock excludes concurrent cooperating relays in the same root.
-Other worktrees and unrelated clients are outside that lock.
+A nonblocking lock on the shared Git directory excludes cooperating relays across linked worktrees.
+Independent clones and clients that ignore the lock remain outside its scope.
 
 The preflight reads ChatGPT authentication, ordinary included usage and
 credit flags through the local app-server. It checks the current thread ID,

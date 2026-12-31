@@ -24,7 +24,7 @@ class RelayTests(unittest.TestCase):
     def test_round_trip(self):
         self.relay(self.request, self.ack)
         self.dispatch.assert_called_once_with(DEMO)
-        self.assertEqual(self.preflight.call_count, 2)
+        self.assertEqual(self.preflight.call_count, 3)
         self.assertEqual(len(self.output), 2)
         self.assertIn('"exitCode": 0', self.output[1])
         self.assertNotIn("session_demo", str(self.output))
@@ -54,3 +54,16 @@ class RelayTests(unittest.TestCase):
             with patch("acc.relay.select.select", return_value=([1], [], [])), \
                     patch("acc.relay.sys.stdin", io.StringIO(text)):
                 self.assertRaises(ValueError, receive, float("inf"))
+
+    def test_revocation_after_dispatch_withholds_result(self):
+        self.preflight.side_effect = [None, RuntimeError]
+        self.assertRaises(RuntimeError, self.relay, self.request, self.ack)
+        self.dispatch.assert_called_once_with(DEMO)
+        self.assertEqual(len(self.output), 1)
+        self.assertNotIn("exitCode", self.output[0])
+
+    def test_revocation_during_receipt_cannot_confirm_success(self):
+        self.preflight.side_effect = [None, None, RuntimeError]
+        self.assertRaises(RuntimeError, self.relay, self.request, self.ack)
+        self.dispatch.assert_called_once_with(DEMO)
+        self.assertEqual(len(self.output), 2)
