@@ -12,7 +12,7 @@ Run `python3 -m acc.portfolio` for the [local registry](project-registry.md).
 Use `--store` to select a private directory and `--port 0` for an available
 loopback port. First use migrates an existing ACC-007 catalog. Read
 [storage precautions](local-storage.md) beforehand. Only the local browser
-should access this unauthenticated view. Do not expose or forward the port.
+should access this [protected view](hardening.md). Never forward the port.
 The page includes project names and repository labels, never workspace paths
 or owner lists. The HTTP interface serves only a read-only page.
 

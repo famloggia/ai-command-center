@@ -28,7 +28,8 @@ using the included allowance. Close the server with Ctrl+C.
 - The endpoint accepts only fixed paths on loopback with an exact Host
   and a console request header. No CORS access, command input or browser
   writes. This is a trusted local-user view. Other local processes can
-  access the loopback port. Do not forward it. The reader opens SQLite
+  reach the loopback port. Use [private access](hardening.md) and never
+  forward it. The reader opens SQLite
   read-only, checks the session and reapplies output minimization.
 
 ## Verification

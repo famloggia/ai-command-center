@@ -40,7 +40,8 @@ class Bridge:
         self._used = False
 
     def handoff(self, params):
-        if (self._used or params.get("name") != "acc_probe"
+        if (self._used or type(params) is not dict or set(params) != {"name", "arguments"}
+                or params.get("name") != "acc_probe"
                 or params.get("arguments") != arguments(self._grant)):
             return content("Scope denied or grant consumed", True)
         self._used = True

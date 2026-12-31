@@ -13,7 +13,7 @@ For a trusted local machine follow [startup](startup.md) without --demo.
 Only the authorized AI Command Center relay is connected. Other projects
 and sessions are excluded. Session selection requires a project. No raw
 receipt, thread, account or filesystem identifiers are sent. Keep the
-unauthenticated loopback port private. The JSON endpoint requires the
+[authenticated loopback port](hardening.md) private. The JSON endpoint requires the
 dashboard header, rejects cross-site requests and disables caching.
 
 The optional --dashboard-resources flag enables a fresh portfolio worker

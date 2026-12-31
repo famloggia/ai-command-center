@@ -1,6 +1,6 @@
 # AI Command Center
 
-**Status: R5 verified for local development. R6 in progress.** The
+**Status: R6 verified for local development. R7 in progress.** The
 [adapter contract](docs/adapter.md) includes an offline simulation. A
 [guided relay](docs/guided-relay.md) tests a synthetic exchange with ChatGPT
 and the existing developer. The optional automatic pilot uses two subscription turns. No production release has been published.
@@ -81,6 +81,7 @@ Use the optional [worker resource check](docs/resources.md) to measure local CPU
 
 Open **Console** for the [read-only local event stream](docs/console.md).
 See [local startup and health checks](docs/startup.md). Select a project name for details.
+Read [private access and local security limits](docs/hardening.md) before serving a real catalog.
 Run `python3 -m acc.portfolio --demo` for a synthetic, local-only dashboard.
 Open the printed address. Stop with Ctrl+C. See [portfolio](docs/portfolio.md),
 [progress calculations](docs/progress.md) and [storage and recovery](docs/local-storage.md).
