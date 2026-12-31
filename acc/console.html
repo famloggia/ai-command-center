@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="it">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Console · AI Command Center</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f9;color:#142738;font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.wrap{width:min(1200px,94%);margin:auto}header{background:#102334;color:white}.row,.brand,.filters,.title,.tools{display:flex;align-items:center;gap:12px}
+.brand{height:66px;font-size:17px;font-weight:650;letter-spacing:-.4px}.brand a{margin-left:auto;color:#c5d6e3;text-decoration:none;font-size:14px;font-weight:500}.brand a:hover{text-decoration:underline}
+.title{justify-content:space-between;margin:28px 0 20px;flex-wrap:wrap}h1{font-size:clamp(26px,4vw,36px);letter-spacing:-1.3px;margin:0}p{color:#53687b;margin:6px 0 0}
+.pill{display:inline-flex;align-items:center;gap:7px;border-radius:20px;padding:6px 11px;font-size:12px;font-weight:650;background:#e3eaf0}
+#mode{color:#ffdc95;background:#493c2d}#mode.local{color:#aeefd3;background:#1a493e}
+#state:before{content:"";height:8px;width:8px;border-radius:50%;background:currentColor}.good{color:#116348;background:#d7f6e8}.warn{color:#864c00;background:#ffedc8}.bad{color:#9e2538;background:#ffe1e6}
+.panel{border-radius:16px;background:white;box-shadow:0 6px 22px #19344a0c;border:1px solid #dfe5eb;overflow:hidden}
+.filters{display:grid;grid-template-columns:1fr 1fr 1fr 1.65fr auto;padding:18px 20px;align-items:end}
+label{display:grid;gap:7px;min-width:0;color:#516778;font-size:12px;font-weight:600}select,input,button{font-family:inherit;font-size:14px;min-width:0;border:1px solid #d1dce4;background:white;border-radius:9px;color:#162d40;height:40px;padding:0 11px}
+button,select{cursor:pointer}button{font-weight:550}button:hover,select:hover{border-color:#168372}button:focus-visible,input:focus-visible,select:focus-visible,#log:focus-visible{outline:3px solid #39bfa7;outline-offset:-3px}
+#pause{background:#11665f;color:white;border:0;min-width:124px}#pause[aria-pressed=true]{background:#984611}
+.tools{flex-wrap:wrap;justify-content:space-between;padding:11px 20px;background:#1c3143;color:#d9e7f2;font-size:13px}.tools strong{color:#78e2c6}.tools small{font-size:12px;color:#c1d3e2}
+#alerts{padding:10px 20px;color:#83440b;background:#fff2d6;line-height:1.55}#alerts:empty{display:none}
+#log{height:clamp(300px,calc(100vh - 446px),680px);overflow:auto;background:#0e1e2c;scrollbar-color:#466070 #0e1e2c;color:#ecf4fa;overscroll-behavior:contain}
+.line{display:grid;grid-template-columns:110px 162px 148px 1fr 95px;align-items:center;gap:13px;padding:10px 20px;border-bottom:1px solid #ffffff0f;min-height:42px;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}
+.line:hover{background:#182f42}.line span{overflow-wrap:anywhere}time,.task{color:#9ab3c8;font-size:12px}.task{text-align:right}.source{font-family:system-ui;font-size:12px;color:#bfd0de}
+.type{color:#92c7ff}.stdout,.end{color:#75ebc3}.stderr,.error{color:#ff9e9e}.orchestrator,.developer{color:#d5b9ff}.message{white-space:pre-wrap}
+.head{position:sticky;top:0;background:#142939;color:#a6bfd3;font:600 11px system-ui;letter-spacing:1px;text-transform:uppercase;min-height:34px}.head span:last-child{text-align:right}
+.empty{text-align:center;padding:80px 20px;color:#c6d6e3;line-height:1.8}
+footer{padding:13px 20px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;color:#516778;font-size:12px}footer button{height:31px;font-size:12px}
+@media(max-width:900px){.filters{grid-template-columns:repeat(3,1fr)}.filters label:nth-child(4){grid-column:span 2}.line{grid-template-columns:95px 112px 119px 1fr 76px;gap:8px;padding:10px 12px;font-size:12px}}
+@media(max-width:680px){.brand{font-size:14px;gap:6px}.brand svg{width:24px}.brand a{font-size:12px}.filters{padding:13px;grid-template-columns:1fr 1fr}.filters label:nth-child(4){grid-column:auto}.title{margin:18px 0 14px}#pause{grid-column:span 2}.tools{padding:10px 12px}.line{grid-template-columns:1fr 1fr 1fr;gap:4px 8px}.head{display:none}.type{text-align:center}.message{grid-column:1/4;grid-row:2}.source{grid-column:1/4;grid-row:3;color:#96aec0}.task{grid-column:3;grid-row:1}#log{height:47vh}.pill{font-size:11px}.row{gap:6px}footer{padding:12px}}
+</style>
+<header><div class="wrap brand">
+<svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path fill="#54e1b4" d="M1 26 14 4h5L6 26zm10 0 10-17 10 17h-6l-4-7-4 7z"/></svg>
+AI Command Center<a href="/">← Portfolio</a><span id="mode" class="pill">Locale</span></div></header>
+<main class="wrap">
+<div class="title"><div><h1>Console eventi</h1><p>Messaggi e comandi in sola lettura</p></div><div class="row"><span id="state" class="pill" role="status">Connessione…</span></div></div>
+<section class="panel" aria-label="Monitor eventi">
+<div class="filters">
+<label>Progetto<select id="project"><option value="">Tutti i progetti</option></select></label>
+<label>Sessione<select id="session"><option value="">Tutte le sessioni</option></select></label>
+<label>Tipo<select id="kind"><option value="">Tutti gli eventi</option><option value="messages">Messaggi</option><option value="commands">Comandi</option><option value="stdout">stdout</option><option value="stderr">stderr</option><option value="error">Errori</option></select></label>
+<label>Cerca<input type="search" id="query" placeholder="Testo, orario o ID attività"></label>
+<button id="pause" aria-pressed="false">Ⅱ &nbsp; Pausa</button>
+</div>
+<div class="tools"><strong id="count">In attesa di eventi</strong><small id="fresh"></small></div>
+<div id="alerts" role="status"></div>
+<div id="log" tabindex="0" role="region" aria-label="Registro eventi">
+<div class="line head"><span>Ora UTC</span><span>Progetto · Sessione</span><span>Evento</span><span>Messaggio</span><span>Attività</span></div>
+<div id="lines"></div></div>
+<footer><span id="note">Aggiornamento ogni 2 secondi · Ultimi 240 eventi</span><button id="reset">Azzera filtri</button></footer>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const types={orchestrator:'Orchestratore',developer:'Sviluppatore',start:'Avvio comando',end:'Fine comando',error:'Errore',stdout:'stdout',stderr:'stderr'};
+const names={run_marker:'Avvia verifica locale',marker:'Verifica locale',marker_finished:'Verifica completata',acknowledged:'Ricevuta confermata',disconnected:'Connessione interrotta',timeout:'Tempo scaduto',denied:'Accesso negato',invalid:'Risposta non valida',incomplete:'Scambio incompleto','[redacted]':'[contenuto oscurato]'};
+let data=null,latest=null,paused=false,offline=false,initialized=false,missed=false;
+function options(id,values){
+ const field=$(id),prev=field.value;
+ field.length=1;
+ for(const v of new Set(values))field.add(new Option(v,v));
+ if(values.includes(prev))field.value=prev;
+}
+function sessions(){options('session',data.channels.filter(([p])=>!$('project').value||p===$('project').value).map(c=>c[1]))}
+function selected(r){return (!$('project').value||r.project===$('project').value)&&(!$('session').value||r.session===$('session').value)}
+function matches(r){
+ const k=$('kind').value,q=$('query').value.toLowerCase().trim();
+ const type=!k||k===r.kind||(k==='commands'&&['start','end'].includes(r.kind))||(k==='messages'&&['orchestrator','developer'].includes(r.kind));
+ return type&&[r.detail,names[r.detail],r.task,r.time,r.project,r.session,r.kind,types[r.kind],message(r)].join(' ').toLowerCase().includes(q);
+}
+function message(r){return r.kind==='end'?'Codice di uscita '+r.detail:names[r.detail]||r.detail}
+function line(r){
+ const row=document.createElement('div');row.className='line';
+ for(const [cls,text] of [['time',r.time.slice(11,23)],['source',r.project+' · '+r.session],['type '+r.kind,types[r.kind]],['message',message(r)],['task','#'+r.task.slice(0,8)]]){
+  const node=document.createElement(cls==='time'?'time':'span');node.className=cls;node.textContent=text;
+  if(cls==='time'){node.dateTime=r.time;node.title=r.time}
+  if(cls==='task')node.title=r.task;
+  row.append(node);
+ }
+ return row;
+}
+function status(){
+ const scope=data?data.events.filter(selected):[],last=scope.at(-1),now=latest?Date.parse(latest.now):Date.now();
+ const age=last?Math.max(0,Math.floor((now-Date.parse(last.time))/1000)):0;
+ const down=offline||last?.detail==='disconnected';
+ const stale=last&&age>60;
+ const state=$('state');state.className='pill '+(down?'bad':stale||paused?'warn':'good');
+ state.textContent=down?'Disconnesso':paused?'In pausa':stale?'Dati non aggiornati':last?'In diretta':'In attesa';
+ $('fresh').textContent=last?'Ultimo evento · '+last.time.slice(0,10)+' · '+last.time.slice(11,19)+' UTC':'Nessun evento ricevuto';
+ const notes=[];
+ if(offline)notes.push('Fonte locale non disponibile. Riconnessione automatica in corso.');
+ if(stale)notes.push('Nessun evento da oltre 60 secondi.');
+ const gaps=scope.reduce((n,r)=>n+r.gap,0);
+ if(gaps)notes.push('Sequenza incompleta · '+gaps+(gaps===1?' evento mancante.':' eventi mancanti.'));
+ if(missed)notes.push('Parte dello storico è uscita dalla finestra durante la pausa o la disconnessione.');
+ if(paused&&latest){const pending=latest.events.filter(r=>selected(r)&&r.id>(data?.events.at(-1)?.id||0)).length;notes.push('Vista ferma · '+pending+(pending===1?' nuovo evento.':' nuovi eventi.'))}
+ $('alerts').textContent=notes.join('  ');
+}
+function draw(){
+ if(!data){status();return}
+ const visible=data.events.filter(r=>selected(r)&&matches(r));
+ const log=$('log'),top=log.scrollTop;
+ $('count').textContent=visible.length+(visible.length===1?' evento visibile':' eventi visibili')+(data.truncated?' · finestra limitata':'');
+ $('lines').replaceChildren(...visible.map(line));
+ if(!visible.length){const empty=document.createElement('div');empty.className='empty';empty.textContent=data.events.length?'Nessun evento corrisponde ai filtri.':'In attesa del primo evento locale.';$('lines').append(empty)}
+ log.scrollTop=paused?top:log.scrollHeight;
+ status();
+}
+function accept(){
+ if(!latest)return;
+ const previous=data?.events.at(-1);
+ if(previous&&(latest.truncated||latest.demo)&&!latest.events.some(r=>r.id===previous.id))missed=true;
+ data=latest;
+ if(!initialized){options('project',data.channels.map(c=>c[0]));sessions();initialized=true}
+ $('mode').textContent=data.demo?'Demo':'Solo locale';$('mode').classList.toggle('local',!data.demo);
+ draw();
+}
+function pause(value){
+ paused=value;$('pause').textContent=paused?'▶  Riprendi':'Ⅱ  Pausa';$('pause').setAttribute('aria-pressed',String(paused));
+ if(paused)status();else accept();
+}
+$('pause').onclick=()=>pause(!paused);
+$('log').onscroll=()=>{const l=$('log');if(!paused&&l.scrollHeight-l.scrollTop-l.clientHeight>16)pause(true)};
+$('project').onchange=()=>{if(data)sessions();draw()};
+$('session').onchange=$('kind').onchange=$('query').oninput=draw;
+$('reset').onclick=()=>{for(const id of ['project','session','kind','query'])$(id).value='';if(data)sessions();draw()};
+async function poll(){
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),4500);
+ try{
+  const response=await fetch('/events',{headers:{'X-ACC-Console':'1'},cache:'no-store',signal:controller.signal});
+  if(!response.ok)throw Error();
+  latest=await response.json();offline=false;
+  if(paused&&data)status();else if(data&&data.events.at(-1)?.id===latest.events.at(-1)?.id&&data.demo===latest.demo)status();else accept();
+ }catch{offline=true;status()}
+ finally{clearTimeout(timeout);setTimeout(poll,2000)}
+}
+poll();
+</script>
+</html>

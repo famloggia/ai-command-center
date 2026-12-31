@@ -16,6 +16,7 @@ See [local acceptance evidence and operator drills](docs/iteration-019.md).
 See [local event collection](docs/collector.md) for privacy, replay and the isolated marker test.
 
 ## Try the portfolio
+Open **Console** for the [read-only local event stream](docs/console.md).
 See [local startup and health checks](docs/startup.md). Select a project name for details.
 Run `python3 -m acc.portfolio --demo` for a synthetic, local-only dashboard.
 Open the printed address. Stop with Ctrl+C. See [portfolio](docs/portfolio.md),
