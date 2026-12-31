@@ -43,3 +43,5 @@ early updates, repeated totals and missing final data. No provider call
 is needed. Runtime delivery of live usage notifications remains unverified.
 
 The [dashboard](dashboard.md) groups new receipts by UTC recording day. Older undated receipts remain in the lifetime summary.
+
+[Manual retention](retention.md) can replace eligible details with daily totals. Both lifetime and dashboard views include archived counts.

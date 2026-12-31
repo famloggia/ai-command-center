@@ -4,6 +4,7 @@ import sys
 
 from acc.adapter import Session, check_id
 from acc.journal import digest, journal
+from acc.rollup import Totals, archived, exists
 
 SOURCE = "codex.thread.total"
 FIELDS = ("inputTokens", "outputTokens", "cachedInputTokens", "cacheWriteInputTokens")
@@ -25,6 +26,10 @@ def scope(session):
     return digest(project), digest(project, session.session_id, session.agent_id)
 
 
+def fingerprint(project, channel, values):
+    return digest(project.hex(), channel.hex(), json.dumps(list(values)))
+
+
 def record(history, session, thread, total):
     """Call once at completion, never sum intermediate cumulative notifications."""
     if type(thread) is not str or not thread.strip() or len(thread) > 256:
@@ -43,6 +48,13 @@ def record(history, session, thread, total):
             PRIMARY KEY(source,receipt))""")
         db.execute("""CREATE INDEX IF NOT EXISTS token_scope_v1
                       ON token_receipts_v1(project,channel)""")
+        if exists(db, "telemetry_seen_v1"):
+            seen = db.execute("SELECT signature FROM telemetry_seen_v1 WHERE source=? AND receipt=?",
+                              key).fetchone()
+            if seen:
+                if seen != (fingerprint(project, channel, values),):
+                    raise ValueError("conflicting archived receipt")
+                return False
         prior = db.execute("""SELECT project,channel,input_count,output_count,cached,writes
             FROM token_receipts_v1 WHERE source=? AND receipt=?""", key).fetchone()
         if prior is not None:
@@ -60,6 +72,14 @@ def record(history, session, thread, total):
 
 def summary(history, project, session=None):
     """Rebuild from receipts. Python integers avoid overflow across receipts."""
+    if history.db.in_transaction:
+        return _summary(history, project, session)
+    with history.db:
+        history.db.execute("BEGIN")
+        return _summary(history, project, session)
+
+
+def _summary(history, project, session):
     check_id(project, "project")
     params = [SOURCE, digest(project)]
     sql = """SELECT input_count,output_count,cached,writes FROM token_receipts_v1
@@ -70,22 +90,19 @@ def summary(history, project, session=None):
             raise ValueError("foreign session")
         sql += " AND channel=?"
         params.append(channel)
-    metrics = {k: dict(known=0, subtotal=None, total=None, status="unavailable") for k in FIELDS}
-    size = 0
-    if history.db.execute("SELECT 1 FROM sqlite_master WHERE type='table' "
-                          "AND name='token_receipts_v1'").fetchone():
+    totals = Totals()
+    if exists(history.db, "token_receipts_v1"):
         for row in history.db.execute(sql, params):
-            size += 1
-            for metric, value in zip(metrics.values(), row):
-                if value is not None:
-                    metric["known"] += 1
-                    metric["subtotal"] = (metric["subtotal"] or 0) + value
-    for metric in metrics.values():
-        if size and metric["known"] == size:
-            metric.update(total=metric["subtotal"], status="complete")
-        elif metric["known"]:
-            metric["status"] = "incomplete"
-    return dict(source=SOURCE, unit="tokens", receipts=size, metrics=metrics)
+            totals.add(row)
+    for _, prior in archived(history.db, *params[1:]):
+        totals.merge(prior)
+    metrics = {}
+    for key, known, subtotal in zip(FIELDS, totals.known, totals.sums):
+        complete = known > 0 and known == totals.receipts
+        metrics[key] = dict(known=known, subtotal=subtotal if known else None,
+                            total=subtotal if complete else None,
+                            status="complete" if complete else "incomplete" if known else "unavailable")
+    return dict(source=SOURCE, unit="tokens", receipts=totals.receipts, metrics=metrics)
 
 
 if __name__ == "__main__":

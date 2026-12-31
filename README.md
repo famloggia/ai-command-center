@@ -21,6 +21,8 @@ See the [two-project routing pilot](docs/sessions.md) for restart and isolation 
 
 See [local token accounting](docs/usage.md) to inspect coverage without starting a model turn.
 
+See [private daily exports and retention](docs/retention.md) for CSV, JSON and consent-based cleanup.
+
 ## Try the portfolio
 Open **Consumi** for the [local usage dashboard](docs/dashboard.md).
 
