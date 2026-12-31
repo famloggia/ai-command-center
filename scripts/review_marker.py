@@ -17,6 +17,9 @@ def review(history, args, recheck):
             print("No unresolved marker")
     elif len(args) == 3 and args[0] == "retire-reviewed":
         seq = int(args[1])
+        if (not 0 < seq < 2**63 or args[1] != str(seq)
+                or args[2] not in ("dispatching", "result")):
+            raise ValueError("use exact review sequence and phase")
         recheck()
         history.retire(project, seq, args[2])
         print("Retired without confirming or retrying")
