@@ -17,6 +17,11 @@ Public product backlog for a modular, local-first platform for human–AI engine
 Live team operation and independent QA remain tracked under
 [#90](https://github.com/famloggia/ai-command-center/issues/90).
 
+## Search local orchestration history
+
+Use the [private timeline](docs/timeline.md) to import events, search offline
+and generate a counts-only summary for review.
+
 ## Preview the scheduling queue
 
 Run `python3 -m acc.scheduler < tests/fixtures/scheduler.json` for a

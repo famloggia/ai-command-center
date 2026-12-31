@@ -1,0 +1,86 @@
+{
+  "project_id": "project_demo",
+  "events": [
+    {
+      "seq": 1,
+      "utc": "2026-12-31T12:01:00Z",
+      "issue": 1,
+      "slot": 2,
+      "kind": "dispatch",
+      "detail": "assigned",
+      "revision": null
+    },
+    {
+      "seq": 2,
+      "utc": "2026-12-31T12:02:00Z",
+      "issue": 1,
+      "slot": 2,
+      "kind": "blocked",
+      "detail": "approval",
+      "revision": null
+    },
+    {
+      "seq": 3,
+      "utc": "2026-12-31T12:03:00Z",
+      "issue": 1,
+      "slot": 2,
+      "kind": "recommendation",
+      "detail": "review",
+      "revision": null
+    },
+    {
+      "seq": 4,
+      "utc": "2026-12-31T12:04:00Z",
+      "issue": 1,
+      "slot": 2,
+      "kind": "approval",
+      "detail": "approved",
+      "revision": null
+    },
+    {
+      "seq": 5,
+      "utc": "2026-12-31T12:05:00Z",
+      "issue": 1,
+      "slot": 2,
+      "kind": "decision",
+      "detail": "resume",
+      "revision": null
+    },
+    {
+      "seq": 6,
+      "utc": "2026-12-31T12:06:00Z",
+      "issue": 1,
+      "slot": 2,
+      "kind": "failed",
+      "detail": "timeout",
+      "revision": null
+    },
+    {
+      "seq": 7,
+      "utc": "2026-12-31T12:07:00Z",
+      "issue": 1,
+      "slot": 2,
+      "kind": "decision",
+      "detail": "retry",
+      "revision": null
+    },
+    {
+      "seq": 8,
+      "utc": "2026-12-31T12:08:00Z",
+      "issue": 1,
+      "slot": 2,
+      "kind": "dispatch",
+      "detail": "assigned",
+      "revision": null
+    },
+    {
+      "seq": 9,
+      "utc": "2026-12-31T12:09:00Z",
+      "issue": 1,
+      "slot": 2,
+      "kind": "evidence",
+      "detail": "passed",
+      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  ]
+}
