@@ -26,6 +26,8 @@ Open [the team editor](docs/team-ui.md) from Team demo in the portfolio or
 generate a standalone page with `python3 -m acc.team_ui --demo team.html`.
 Run `python3 -m acc.lifecycle < tests/fixtures/lifecycle.json` for an
 [offline lifecycle rehearsal](docs/lifecycle.md) with simulated sessions.
+Run `python3 -m acc.isolation rehearsal-one` to check [worktree isolation](docs/isolation.md)
+with synthetic assignments in a fresh local Git fixture.
 
 ## Test the automatic relay
 Run `python3 -m scripts.check_costs` for a [read-only subscription check](docs/costs.md).
