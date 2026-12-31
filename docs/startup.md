@@ -9,7 +9,9 @@ provider, API key or paid service is needed. Try these commands in order.
 Expect OK and a loopback URL. Open the printed address or append
 `health` to its trailing slash for JSON status. Stop with Ctrl+C.
 Use `--help` for settings. Only 127.0.0.1 is supported. Never forward
-the port. The unauthenticated service is for a trusted local machine.
+the port. Only the synthetic demo runs without a browser login.
+Real serving requires an interactive terminal and a new temporary
+passphrase. Follow [private access](hardening.md).
 
 For a real catalog, read [storage precautions](local-storage.md) first.
 Remove --demo and optionally specify --store with a private directory.

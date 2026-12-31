@@ -1,9 +1,13 @@
 """Loopback-only portfolio. No remote calls or browser write endpoints."""
 import argparse
+import base64
+import getpass
+import hmac
 import json
 import re
 import sqlite3
 import sys
+import warnings
 from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
@@ -124,25 +128,75 @@ def render(rows, synthetic):
     return template.replace("__DATA__", payload).encode()
 
 
-def serve(registry, sample, port, resources=False):
+def private_access():
+    """Read a temporary passphrase only through a hidden terminal prompt."""
+    if not sys.stdin.isatty():
+        raise ValueError("terminal required")
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", getpass.GetPassWarning)
+        phrase = getpass.getpass("Choose a temporary local passphrase (16-128 printable ASCII characters, no spaces). "
+                                 "Use acc in the browser. Do not reuse a password: ")
+    require(re.fullmatch(r"[!-~]{16,128}", phrase), "invalid local passphrase")
+    return b"Basic " + base64.b64encode(b"acc:" + phrase.encode("ascii"))
+
+
+def local_server(registry, sample, port, resources=False):
+    require((registry is None) != (sample is None), "select one source")
+    expected = private_access() if sample is None else None
+
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args):
             pass
 
+        timeout = 5
+
+        def end_headers(self):
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Referrer-Policy", "no-referrer")
+            self.send_header("Cross-Origin-Resource-Policy", "same-origin")
+            super().end_headers()
+
+        def send_error(self, code, message=None, explain=None):
+            # Never include the request line or a source exception in a response.
+            self.close_connection = True
+            self.send_response(code)
+            if code == 401:
+                self.send_header("WWW-Authenticate", 'Basic realm="ACC local"')
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+        def allowed(self):
+            host = f"127.0.0.1:{self.server.server_port}"
+            # A browser launcher can initiate cross-site navigation to the synthetic landing page.
+            demo_entry = (expected is None and self.path == "/"
+                          and self.headers.get_all("Sec-Fetch-Mode") == ["navigate"]
+                          and self.headers.get_all("Sec-Fetch-Dest") == ["document"]
+                          and self.headers.get_all("Sec-Fetch-Site") in (["cross-site"], ["same-site"]))
+            site = self.headers.get_all("Sec-Fetch-Site", [])
+            return (self.headers.get_all("Host") == [host]
+                    and self.headers.get_all("Origin", []) in ([], ["http://" + host])
+                    and (demo_entry or site in ([], ["same-origin"], ["none"])))
+
         def do_GET(self):
-            if self.headers.get("Host") != f"127.0.0.1:{self.server.server_port}":
+            if not self.allowed():
                 return self.send_error(403)
+            if expected is not None:
+                values = self.headers.get_all("Authorization", [])
+                if len(values) != 1 or not hmac.compare_digest(values[0].encode("latin1"), expected):
+                    return self.send_error(401)
             route, _, query = self.path.partition("?")
             if route != "/usage-data" and self.path not in ("/", "/health", "/console", "/events", "/usage", "/team", "/approvals"):
                 return self.send_error(404)
             try:
                 mime = "text/html"
                 if route == "/usage-data":
-                    if (self.headers.get("X-ACC-Usage") != "1" or
+                    if (self.headers.get_all("X-ACC-Usage") != ["1"] or
                             self.headers.get("Sec-Fetch-Site", "same-origin") != "same-origin"):
                         return self.send_error(403)
                     try:
-                        fields = parse_qsl(query, keep_blank_values=True, strict_parsing=True, max_num_fields=3)
+                        fields = (parse_qsl(query, keep_blank_values=True, strict_parsing=True,
+                                           max_num_fields=3) if query else [])
                         filters = dict(fields)
                         if len(filters) != len(fields) or filters.keys() - {"project", "session", "period"}:
                             return self.send_error(400)
@@ -158,7 +212,7 @@ def serve(registry, sample, port, resources=False):
                 elif self.path == "/usage":
                     body = Path(__file__).with_name("usage.html").read_bytes()
                 elif self.path == "/events":
-                    if (self.headers.get("X-ACC-Console") != "1" or
+                    if (self.headers.get_all("X-ACC-Console") != ["1"] or
                             self.headers.get("Sec-Fetch-Site", "same-origin") != "same-origin"):
                         return self.send_error(403)
                     mime = "application/json"
@@ -175,16 +229,18 @@ def serve(registry, sample, port, resources=False):
             except (OSError, sqlite3.Error, ValueError, KeyError, TypeError, RuntimeError, OverflowError):
                 return self.send_error(503, "Local source unavailable")
             self.send_response(200)
-            self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("Content-Type", mime + "; charset=utf-8")
-            self.send_header("Cache-Control", "no-store")
             self.send_header("Content-Security-Policy", "default-src 'none'; connect-src 'self'; script-src 'unsafe-inline'; "
                              "style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'")
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
 
-    with HTTPServer(("127.0.0.1", port), Handler) as server:
+    return HTTPServer(("127.0.0.1", port), Handler)
+
+
+def serve(registry, sample, port, resources=False):
+    with local_server(registry, sample, port, resources) as server:
         print(f"http://127.0.0.1:{server.server_port}/", flush=True)
         server.serve_forever()
 
@@ -221,6 +277,8 @@ def options(argv=None):
 
 def main():
     args = options()
+    if not (args.demo or args.observe or args.check or sys.stdin.isatty()):
+        sys.exit("Private startup requires an interactive terminal.")
     now = datetime.now(UTC)
     try:
         registry = None if args.demo else Registry(args.store)
@@ -241,6 +299,8 @@ def main():
     else:
         try:
             serve(registry, sample, args.port, args.dashboard_resources)
+        except (ValueError, EOFError, getpass.GetPassWarning):
+            sys.exit("Private startup requires a terminal and a valid temporary passphrase.")
         except OSError:
             sys.exit("Local server unavailable. Check loopback access or try --port 0.")
 

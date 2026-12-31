@@ -51,7 +51,7 @@ def main():
     require(matches_decision(findings, metadata), "exact historical scope of #52")
     suites = unittest.defaultTestLoader.discover("tests")
     required = {"test_contracts", "test_privacy", "test_release", "test_adapter",
-                "test_bridge", "test_codex_probe", "test_current_session", "test_relay", "test_permissions", "test_journal", "test_review_drill", "test_collector", "test_console", "test_sessions", "test_usage", "test_costs", "test_resources", "test_dashboard", "test_retention", "test_alerts", "test_github", "test_github_sync", "test_github_audit", "test_team", "test_sizing", "test_team_ui", "test_lifecycle", "test_isolation", "test_effectiveness", "test_scheduler", "test_dispatch", "test_approvals", "test_control", "test_timeline", "test_recovery", "test_workflow", "test_releases", "test_evidence",
+                "test_bridge", "test_codex_probe", "test_current_session", "test_relay", "test_permissions", "test_journal", "test_review_drill", "test_collector", "test_console", "test_sessions", "test_usage", "test_costs", "test_resources", "test_dashboard", "test_retention", "test_alerts", "test_github", "test_github_sync", "test_github_audit", "test_team", "test_sizing", "test_team_ui", "test_lifecycle", "test_isolation", "test_effectiveness", "test_scheduler", "test_dispatch", "test_approvals", "test_control", "test_timeline", "test_recovery", "test_hardening", "test_workflow", "test_releases", "test_evidence",
                 "test_subscription", "test_automatic", "test_interruption",
                 "test_trial", "test_hierarchy_trial", "test_cases", "test_progress", "test_portfolio"}
     modules = set(test_modules(suites))

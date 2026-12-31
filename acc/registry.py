@@ -4,6 +4,7 @@ import json
 import os
 import re
 import sqlite3
+import stat
 import sys
 from contextlib import closing, contextmanager
 from pathlib import Path
@@ -57,7 +58,7 @@ def location(value):
 
 class Registry:
     def __init__(self, directory):
-        root = Path(directory)
+        root = Path(directory).absolute()
         root.mkdir(mode=0o700, exist_ok=True)
         require(not root.is_symlink() and root.is_dir() and root.stat().st_uid == os.getuid()
                 and not root.stat().st_mode & 0o077, "private directory required")
@@ -67,6 +68,7 @@ class Registry:
             info = os.fstat(fd)
             require(self.path.is_file() and info.st_uid == os.getuid() and info.st_nlink == 1
                     and not info.st_mode & 0o077, "private database required")
+            self._identity = info.st_dev, info.st_ino
         finally:
             os.close(fd)
         with self.connection() as db:
@@ -74,7 +76,14 @@ class Registry:
 
     @contextmanager
     def connection(self):
-        with closing(sqlite3.connect(self.path)) as db, db:
+        root = self.path.parent.lstat()
+        info = self.path.lstat()
+        require(stat.S_ISDIR(root.st_mode) and stat.S_ISREG(info.st_mode)
+                and root.st_uid == info.st_uid == os.getuid()
+                and not (root.st_mode | info.st_mode) & 0o077
+                and info.st_nlink == 1 and (info.st_dev, info.st_ino) == self._identity,
+                "catalog access changed")
+        with closing(sqlite3.connect(self.path.as_uri() + "?mode=rw", uri=True)) as db, db:
             db.execute("PRAGMA foreign_keys=ON")
             yield db
 
