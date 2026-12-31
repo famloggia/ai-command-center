@@ -11,6 +11,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from acc import storage
+from acc.storage import label
 from contracts.v1 import identifier, unique_fields
 
 FIELDS = {"name", "workspace", "owners", "repository", "settings"}
@@ -19,11 +20,6 @@ FIELDS = {"name", "workspace", "owners", "repository", "settings"}
 def require(ok, message):
     if not ok:
         raise ValueError(message)
-
-
-def label(value):
-    return (isinstance(value, str) and 0 < len(value) <= 120
-            and value == value.strip() and value.isprintable())
 
 
 def validate(project):

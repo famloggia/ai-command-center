@@ -19,35 +19,17 @@ from acc.team_ui import render as render_team
 from acc.approvals import render as render_approvals
 from acc.dashboard import dashboard
 from acc.progress import InvalidRelease, progress, scope
-from acc.storage import verify
+from acc.storage import FORMAT, validate_observation, verify
 from acc.resources import sample as resource_sample
-from acc.registry import Registry, label, require
+from acc.registry import Registry, require
 from contracts.v1 import unique_fields
 
 UTC = timezone.utc
-FORMAT = "%Y-%m-%dT%H:%M:%SZ"
 
 
 def observe(registry, key, sample, now):
-    required = {"observed", "release", "agents", "items"}
-    optional = {"roster", "sessions", "tokens"}
-    require(type(sample) is dict and required <= set(sample) <= required | optional,
-            "invalid snapshot")
-    for field in ("sessions", "tokens"):
-        count = sample.get(field)
-        require(count is None or type(count) is int and 0 <= count < 2**53, "invalid metric")
-    roster = sample.get("roster")
-    if roster is not None:
-        require(type(roster) is list and len(roster) == sample["agents"]
-                and all(isinstance(alias, str) and re.fullmatch("[A-Za-z0-9_-]{1,40}", alias)
-                        for alias in roster) and len(set(roster)) == len(roster), "invalid roster")
-    require(isinstance(sample["observed"], str), "invalid time")
-    stamp = datetime.strptime(sample["observed"], FORMAT).replace(tzinfo=UTC)
-    require(stamp <= now and stamp.strftime(FORMAT) == sample["observed"], "invalid time")
-    agents = sample["agents"]
-    require(agents is None or type(agents) is int and agents >= 0, "invalid count")
-    require(label(sample["release"]), "missing release")
-    progress(sample["items"], sample["release"])
+    require(isinstance(now, datetime), "missing observation clock")
+    validate_observation(sample, now)
     with registry.connection() as db:
         db.execute("BEGIN IMMEDIATE")
         require(db.execute("SELECT 1 FROM projects WHERE id=? AND archived=0",

@@ -17,6 +17,12 @@ Public product backlog for a modular, local-first platform for human–AI engine
 Live team operation and independent QA remain tracked under
 [#90](https://github.com/famloggia/ai-command-center/issues/90).
 
+## Rehearse recovery
+
+Run `python3 -m scripts.check_resilience` for the
+[offline recovery drills](docs/resilience.md). The command uses only
+temporary synthetic catalogs and accepts no external paths.
+
 ## Search local orchestration history
 
 Use the [private timeline](docs/timeline.md) to import events, search offline

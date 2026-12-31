@@ -1,10 +1,17 @@
 """Versioned local storage and private, no-clobber recovery operations."""
 import json
 import os
+import re
 import sqlite3
 import tempfile
 from contextlib import closing
+from datetime import datetime, timezone
 from pathlib import Path
+
+from acc.progress import InvalidRelease, scope
+from contracts.v1 import require, unique_fields
+
+FORMAT = "%Y-%m-%dT%H:%M:%SZ"
 
 
 def migrate(db):
@@ -46,6 +53,47 @@ def history(db, key):
             for seq, action, when, path, data, archived in rows]
 
 
+def label(value):
+    return (isinstance(value, str) and 0 < len(value) <= 120
+            and value == value.strip() and value.isprintable())
+
+
+def validate_observation(sample, now=None):
+    """Check stored snapshots without comparing historical timestamps to the host clock."""
+    required = {"observed", "release", "agents", "items"}
+    optional = {"roster", "sessions", "tokens"}
+    require(type(sample) is dict and required <= set(sample) <= required | optional,
+            "invalid snapshot")
+    for field in ("sessions", "tokens"):
+        count = sample.get(field)
+        require(count is None or type(count) is int and 0 <= count < 2**53, "invalid metric")
+    roster = sample.get("roster")
+    if roster is not None:
+        require(type(roster) is list and len(roster) == sample["agents"]
+                and all(isinstance(alias, str) and re.fullmatch("[A-Za-z0-9_-]{1,40}", alias)
+                        for alias in roster) and len(set(roster)) == len(roster), "invalid roster")
+    require(isinstance(sample["observed"], str), "invalid time")
+    stamp = datetime.strptime(sample["observed"], FORMAT).replace(tzinfo=timezone.utc)
+    require((now is None or stamp <= now) and stamp.strftime(FORMAT) == sample["observed"], "invalid time")
+    agents = sample["agents"]
+    require(agents is None or type(agents) is int and agents >= 0, "invalid count")
+    release = sample["release"]
+    require(isinstance(release, str) and label(release.strip() if now is None else release),
+            "invalid release")
+    try:
+        scope(sample["items"], sample["release"])
+    except InvalidRelease:
+        # Legacy padded labels stay on disk. Check the rest using a temporary copy.
+        if now is not None:
+            raise
+        items = sample["items"]
+        if isinstance(items, list):
+            items = [dict(item, release=item["release"].strip())
+                     if isinstance(item, dict) and isinstance(item.get("release"), str)
+                     else item for item in items]
+        scope(items, sample["release"].strip())
+
+
 def verify(db):
     if (db.execute("PRAGMA user_version").fetchone() != (1,)
             or db.execute("PRAGMA integrity_check").fetchall() != [("ok",)]
@@ -53,6 +101,11 @@ def verify(db):
         raise ValueError("invalid backup")
     for table in ("projects", "changes", "observations"):
         db.execute(f"SELECT * FROM {table} LIMIT 0")
+    for observed, payload in db.execute("SELECT observed,payload FROM observations"):
+        require(type(payload) is str, "invalid observation payload")
+        sample = json.loads(payload, object_pairs_hook=unique_fields)
+        validate_observation(sample)
+        require(sample["observed"] == observed, "observation time mismatch")
     if db.execute("""SELECT 1 FROM projects p WHERE NOT EXISTS (
             SELECT 1 FROM changes c WHERE c.project_id=p.id AND
             c.seq=(SELECT max(seq) FROM changes WHERE project_id=p.id)
