@@ -48,3 +48,14 @@ The check uses a disposable detached worktree and a synthetic local commit,
 tests an invalid and a valid change, and leaves the source checkout untouched.
 
 Before publication, follow the [privacy baseline and local checks](docs/privacy.md).
+
+## Merge identity
+
+For owner-approved integrations use a local merge with the non-personal
+technical identity for both author and committer. Verify the approved head,
+current target, required reviews, checks and branch rules first. Inspect
+the resulting commit and run the complete release check before any push.
+Use only a normal fast-forward update of the remote target when permitted.
+If protection requires a different route, stop for a privacy-safe decision.
+GitHub-generated merges can select personal account metadata even when
+every topic commit uses a technical identity.

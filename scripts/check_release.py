@@ -12,6 +12,7 @@ ACCEPTED = frozenset({
     ("ca2ea33492f2781d6119b8d9c3644491166fbb44", "email"),
     ("476d6f2357dd221fe6410b4787da57f9720dd9f2", "email"),
     ("dbed2fd1902b1e97f76234ff2f7dca7b4f091d38", "email"),
+    ("98b43a7f1cdd79a41068e149a0acf3968a93d8eb", "email"),
 })
 
 
@@ -52,7 +53,7 @@ def main():
     required = {"test_contracts", "test_privacy", "test_release", "test_adapter",
                 "test_bridge", "test_codex_probe", "test_current_session", "test_relay",
                 "test_subscription", "test_automatic", "test_interruption",
-                "test_trial", "test_hierarchy_trial", "test_cases"}
+                "test_trial", "test_hierarchy_trial", "test_cases", "test_progress", "test_portfolio"}
     modules = set(test_modules(suites))
     require(required <= modules, "required suites discovered")
     result = unittest.TextTestRunner(stream=io.StringIO()).run(suites)
