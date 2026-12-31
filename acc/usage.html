@@ -35,6 +35,9 @@ button:hover,select:hover{border-color:#087965}:focus-visible{outline:3px solid 
 dl{margin:10px 0}dl div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #e6edf2;padding:13px 0}
 dd{font-weight:600;margin:0;text-align:right;overflow-wrap:anywhere}dt{color:#526677}
 #badge{background:#fff0d6;color:#81510a;font-size:12px;padding:6px 10px;border-radius:15px}
+.warning{border-left:4px solid #c7801b;background:#fff2db;color:#794505;border-radius:8px;
+  padding:12px 16px;margin:12px 0;line-height:1.55}
+.warning ul{margin:4px 0 0;padding-left:18px}
 #status{margin:10px 0;color:#8b4e00}footer{margin:16px 0 34px;font-size:13px}
 @media(max-width:820px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.lower{grid-template-columns:1fr}.panel{padding:15px}.filters{gap:10px}.filters label{min-width:125px}}
 @media(max-width:480px){nav{gap:10px}nav strong{width:100%}.cards{gap:8px}.panel{padding:12px}.intro{margin-top:18px}.value{font-size:22px}}
@@ -49,6 +52,8 @@ dd{font-weight:600;margin:0;text-align:right;overflow-wrap:anywhere}dt{color:#52
 </div>
 <div id="status" role="status"></div>
 <div id="content" hidden>
+<section id="alerts" class="warning" aria-live="polite" hidden>
+<strong>Avvisi sui consumi</strong><ul id="usageAlerts"></ul></section>
 <div class="cards" id="cards"></div>
 <div class="lower">
 <section class="panel">
@@ -57,7 +62,8 @@ dd{font-weight:600;margin:0;text-align:right;overflow-wrap:anywhere}dt{color:#52
 <div class="scroll"><div id="plot" role="group" aria-label="Consumi giornalieri"></div><div style="height:25px"></div></div>
 <div id="detail" aria-live="polite"></div>
 </section>
-<section class="panel"><h2>Risorse del portfolio</h2><p id="stamp"></p><dl id="resources"></dl><small id="scope"></small></section>
+<section class="panel"><h2>Risorse del portfolio</h2><p id="stamp"></p><div class="warning" id="workerNotice" aria-live="polite" hidden>
+<strong>Avvisi sulle risorse</strong><ul id="workerAlerts"></ul></div><dl id="resources"></dl><small id="scope"></small></section>
 </div>
 <section class="panel"><h2>Dettaglio della cache</h2><dl id="cache"></dl>
 <p>Il totale somma ingresso e uscita. I contatori della cache sono mostrati separatamente per evitare doppi conteggi. Le stime sono escluse dal totale.</p></section>
@@ -102,11 +108,19 @@ function chart(rows){
   }
   el('detail').textContent='Seleziona un giorno per leggere i valori.  – senza misure · ? dati parziali';
 }
+function warnings(list,items){
+  const node=el(list);
+  node.replaceChildren();
+  for(const item of items)add(node,'li',item);
+  node.parentElement.hidden=!items.length;
+}
+let expiry;
 function render(d){
   const m=d.measured,n=m.count,e=d.estimated;
   el('badge').textContent=d.demo?'Demo · dati simulati':'Locale · Codex';
-  el('status').textContent=[!n?'Nessuna misura nel periodo.':m.total==null?'Totale incompleto. I valori parziali indicano solo i token noti.':'',
-    d.undated?'Ricevute senza data escluse dal periodo · '+d.undated:''].filter(Boolean).join(' ');
+  el('status').textContent='';
+  warnings('usageAlerts',d.alerts);
+  warnings('workerAlerts',d.worker_alerts);
   el('cards').replaceChildren();
   card('Totale misurato',m.total,n+' ricevute nel periodo');
   for(const [i,title] of ['Ingresso','Uscita'].entries())card(title,m.metrics[i].subtotal,coverage(m.metrics[i],n));
@@ -119,7 +133,15 @@ function render(d){
   }
   const w=d.worker;
   el('resources').replaceChildren();
-  el('stamp').textContent=w?(d.demo?'Simulazione · ':'')+w.observed.slice(0,19).replace('T',' ')+' UTC':'Rilevazione disattivata';
+  const stamp=Date.parse(w?.observed);
+  const valid=Number.isFinite(stamp);
+  el('stamp').textContent=!w?'Rilevazione disattivata':!valid?'Orario non disponibile':
+    (d.demo?'Simulazione · ':'')+new Date(stamp).toISOString().slice(0,19).replace('T',' ')+' UTC';
+  if(valid && stamp<=Date.now()){
+    const age=Date.now()-stamp;
+    const expired=()=>warnings('workerAlerts',['Rilevazione delle risorse scaduta. Premi Aggiorna.']);
+    expiry=setTimeout(expired,Math.max(0,d.worker_seconds*1000-age));
+  }
   const unit=(v,k,u)=>v==null?'N/D':(v/k).toLocaleString('it-IT',{maximumFractionDigits:1})+u;
   line(el('resources'),'CPU',unit(w?.cpu_percent,1,' %'));
   line(el('resources'),'Memoria',unit(w?.rss_bytes,2**20,' MiB'));
@@ -139,6 +161,7 @@ function sessions(){
   s.disabled=!p;
 }
 async function load(){
+  clearTimeout(expiry);
   const id=++seq;
   const query=new URLSearchParams(['project','session','period'].map(k=>[k,el(k).value]));
   el('content').hidden=true;el('status').textContent='Caricamento…';

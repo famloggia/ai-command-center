@@ -24,7 +24,7 @@ See [local token accounting](docs/usage.md) to inspect coverage without starting
 See [private daily exports and retention](docs/retention.md) for CSV, JSON and consent-based cleanup.
 
 ## Try the portfolio
-Open **Consumi** for the [local usage dashboard](docs/dashboard.md).
+Open **Consumi** for the [local usage dashboard](docs/dashboard.md) and [telemetry alerts](docs/alerts.md).
 
 Use the optional [worker resource check](docs/resources.md) to measure local CPU, RAM and disk capacity.
 
