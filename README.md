@@ -7,6 +7,7 @@ Run `python3 -m scripts.check_release` in a clean checkout. See the [Definition 
 Public product backlog for a modular, local-first platform for human–AI engineering teams. The owner defines goals and approves critical actions; each project has a dedicated orchestrator and one or more authorized developer/specialist agents. Team size must be recommended with rationale and adjustable by the owner.
 
 ## Try the portfolio
+See [local startup and health checks](docs/startup.md). Select a project name for details.
 Run `python3 -m acc.portfolio --demo` for a synthetic, local-only dashboard.
 Open the printed address. Stop with Ctrl+C. See [portfolio](docs/portfolio.md),
 [progress calculations](docs/progress.md) and [storage and recovery](docs/local-storage.md).

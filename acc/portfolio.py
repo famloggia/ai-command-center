@@ -1,13 +1,15 @@
 """Loopback-only portfolio. No remote calls or browser write endpoints."""
 import argparse
 import json
+import re
 import sqlite3
 import sys
 from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
-from acc.progress import progress
+from acc.progress import progress, scope
+from acc.storage import verify
 from acc.registry import Registry, label, require
 from contracts.v1 import unique_fields
 
@@ -16,8 +18,18 @@ FORMAT = "%Y-%m-%dT%H:%M:%SZ"
 
 
 def observe(registry, key, sample, now):
-    require(type(sample) is dict and set(sample) == {"observed", "release", "agents", "items"},
+    required = {"observed", "release", "agents", "items"}
+    optional = {"roster", "sessions", "tokens"}
+    require(type(sample) is dict and required <= set(sample) <= required | optional,
             "invalid snapshot")
+    for field in ("sessions", "tokens"):
+        count = sample.get(field)
+        require(count is None or type(count) is int and 0 <= count < 2**53, "invalid metric")
+    roster = sample.get("roster")
+    if roster is not None:
+        require(type(roster) is list and len(roster) == sample["agents"]
+                and all(isinstance(alias, str) and re.fullmatch("[A-Za-z0-9_-]{1,40}", alias)
+                        for alias in roster) and len(set(roster)) == len(roster), "invalid roster")
     require(isinstance(sample["observed"], str), "invalid time")
     stamp = datetime.strptime(sample["observed"], FORMAT).replace(tzinfo=UTC)
     require(stamp <= now and stamp.strftime(FORMAT) == sample["observed"], "invalid time")
@@ -35,7 +47,16 @@ def observe(registry, key, sample, now):
 
 def summary(name, repo, archived, latest, prior=None):
     latest = latest or {}
-    return dict(name=name, repo=repo, archived=bool(archived), agents=latest.get("agents"),
+    items = latest.get("items")
+    leaves = scope(items, latest.get("release"))
+    backlog = None if items is None else [
+        dict(number=str(item["id"]), state=item.get("state"), release=item["release"],
+             counted=item["id"] in leaves,
+             accepted=bool(item.get("state") == "DONE" and item.get("verified")
+                           and item.get("revision"))) for item in items]
+    timeline = [(s["observed"], "Rilevazione") for s in (latest, prior) if s]
+    return dict(backlog=backlog, timeline=timeline, roster=latest.get("roster"),
+                sessions=latest.get("sessions"), tokens=latest.get("tokens"), name=name, repo=repo, archived=bool(archived), agents=latest.get("agents"),
                 observed=latest.get("observed"), release=latest.get("release"),
                 **progress(latest.get("items"), latest.get("release"), (prior or {}).get("items")))
 
@@ -51,6 +72,15 @@ def portfolio(registry):
                 (key,))]
             rows.append(summary(project["name"], project["repository"], archived,
                                 *(samples or [None])))
+            events = db.execute(
+                "SELECT recorded,action FROM changes WHERE project_id=? "
+                "ORDER BY seq DESC LIMIT 20", (key,))
+            actions = {"baseline": "Migrazione", "create": "Creazione", "edit": "Modifica",
+                       "archive": "Archiviazione", "restore": "Ripristino"}
+            timeline = rows[-1]["timeline"]
+            timeline.extend((stamp.replace(" ", "T")+"Z", actions[action])
+                            for stamp, action in events)
+            timeline.sort(key=lambda event: event[0], reverse=True)
     return rows
 
 
@@ -66,6 +96,9 @@ def demo(now):
                       revision="a"*40 if i < done else None) for i in range(total)]
         sample = dict(release=release, agents=agents, items=items,
                       observed=(now - timedelta(minutes=age)).strftime(FORMAT))
+        if agents is not None:
+            sample.update(roster=[f"{name}-{i+1}" for i in range(agents)],
+                          sessions=agents+1, tokens=done*125)
         rows.append(summary(name, "studio/" + name.lower(), name == "Orbit",
                             sample if release else None))
     return rows
@@ -85,15 +118,19 @@ def serve(registry, sample, port):
         def do_GET(self):
             if self.headers.get("Host") != f"127.0.0.1:{self.server.server_port}":
                 return self.send_error(403)
-            if self.path != "/":
+            if self.path not in ("/", "/health"):
                 return self.send_error(404)
             try:
                 rows = sample if sample is not None else portfolio(registry)
-                body = render(rows, sample is not None)
+                if self.path == "/health":
+                    body = b'{"status":"ok"}'
+                else:
+                    body = render(rows, sample is not None)
             except (OSError, sqlite3.Error, ValueError, KeyError, TypeError):
-                return self.send_error(500)
+                return self.send_error(503, "Catalog unavailable")
             self.send_response(200)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
+            mime = "application/json" if self.path == "/health" else "text/html"
+            self.send_header("Content-Type", mime + "; charset=utf-8")
             self.send_header("Cache-Control", "no-store")
             self.send_header("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; "
                              "style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'")
@@ -106,21 +143,54 @@ def serve(registry, sample, port):
         server.serve_forever()
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+class Parser(argparse.ArgumentParser):
+    def error(self, message):
+        self.exit(2, "Invalid local options. See --help for supported flags and types.\n")
+
+
+def options(argv=None):
+    parser = Parser(description=__doc__, allow_abbrev=False)
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--demo", action="store_true")
-    mode.add_argument("--observe", metavar="PROJECT")
-    parser.add_argument("--store", type=Path, default=Path.home() / ".ai-command-center")
-    parser.add_argument("--port", type=int, default=8765)
-    args = parser.parse_args()
+    mode.add_argument("--demo", action="store_true", help="use synthetic data in memory")
+    mode.add_argument("--observe", metavar="PROJECT", help="import one snapshot from stdin")
+    parser.add_argument("--check", action="store_true", help="validate startup without serving")
+    parser.add_argument("--store", type=Path, help="private catalog directory")
+    parser.add_argument("--port", type=int, help="loopback port (8765 by default, 0 for automatic)")
+    args = parser.parse_args(argv)
+    if args.observe is not None and (not args.observe or args.check or args.port is not None):
+        parser.exit(2, "Use --observe PROJECT without --check or --port.\n")
+    if args.demo and args.store is not None:
+        parser.exit(2, "Demo runs in memory. Omit --store.\n")
+    if args.port is None:
+        args.port = 8765
+    if not 0 <= args.port <= 65535:
+        parser.exit(2, "Port must be between 0 and 65535.\n")
+    args.store = args.store or Path.home() / ".ai-command-center"
+    return args
+
+
+def main():
+    args = options()
     now = datetime.now(UTC)
+    try:
+        registry = None if args.demo else Registry(args.store)
+        sample = demo(now) if args.demo else None
+        if registry:
+            with registry.connection() as db:
+                verify(db)
+        if args.check:
+            render(sample if args.demo else portfolio(registry), args.demo)
+            print("OK ·", "demo" if args.demo else "local catalog", "· loopback only")
+            return
+    except (OSError, RuntimeError, sqlite3.Error, ValueError, KeyError, TypeError):
+        sys.exit("Startup failed. Check private store permissions, catalog integrity and template.")
     if args.observe:
-        observe(Registry(args.store), args.observe,
-                json.load(sys.stdin, object_pairs_hook=unique_fields), now)
+        observe(registry, args.observe, json.load(sys.stdin, object_pairs_hook=unique_fields), now)
     else:
-        serve(None if args.demo else Registry(args.store), demo(now) if args.demo else None,
-              args.port)
+        try:
+            serve(registry, sample, args.port)
+        except OSError:
+            sys.exit("Local server unavailable. Check loopback access or try --port 0.")
 
 
 if __name__ == "__main__":
