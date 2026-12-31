@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="it">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Portfolio · AI Command Center</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#192838;background:#f4f6f9;font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+header{background:#102334;color:white}.wrap{width:min(1170px,93%);margin:auto}.bar,.row,.tools,.id,.legend,.value{display:flex;align-items:center;gap:12px}
+.bar{height:68px;font-size:17px;font-weight:650;letter-spacing:-.4px}.bar small{font-weight:500;letter-spacing:0;color:#c5d0dc;margin-left:auto}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:20px;padding:5px 10px;background:#e6edf3;font-weight:600;font-size:12px;white-space:nowrap}
+#mode{color:#b4f8d8;background:#204337;letter-spacing:0}#mode.demo{color:#ffe0a2;background:#483d2c}
+h1{font-size:clamp(28px,4vw,36px);letter-spacing:-1.3px;margin:0}h2{font-size:19px;letter-spacing:-.5px;margin:0}p{color:#596a79;margin:7px 0 0;line-height:1.55}.intro{margin:32px 0 23px;justify-content:space-between}
+button,input,select{font:inherit;color:inherit;background:white;border:1px solid #d5dfe6;border-radius:9px;padding:10px 13px;min-height:40px}
+button,select{cursor:pointer}button:hover,select:hover{border-color:#21776e}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #309c88;outline-offset:2px}
+.panel{background:white;border:1px solid #dfe5eb;border-radius:16px;box-shadow:0 3px 6px #19344a05}
+#stats{display:grid;grid-template-columns:repeat(4,1fr);padding:21px 0;margin-bottom:28px}
+.stat{padding:0 24px;border-left:1px solid #e6ebef}.stat:first-child{border:0}.value{margin:10px 0 5px;font-weight:650;letter-spacing:-1px;font-size:30px}
+.icon{display:inline-grid;place-items:center;width:34px;height:34px;margin-left:auto;border-radius:10px;color:var(--ink);background:var(--wash)}
+.muted,small{color:#627283;font-size:12px}.stat>span{font-size:13px;font-weight:550;color:#445768}
+.tools{flex-wrap:wrap;padding:20px}.tools h2{margin-right:auto}.search{position:relative}.search svg{position:absolute;left:11px;top:11px;color:#607386}.search input{padding-left:36px;width:220px}
+.grid{display:grid;grid-template-columns:1.55fr .84fr .65fr 1.65fr .7fr .9fr;gap:20px;align-items:center;padding:15px 21px;border-top:1px solid #e5eaf0}
+.head{padding-block:12px;background:#f8fafc;color:#586878;font-size:12px;font-weight:600}
+.id>div{min-width:0}.id strong,.id small{display:block;overflow-wrap:anywhere}.id strong{font-size:15px}.id small{margin-top:4px}
+.logo{flex:none;display:grid;place-items:center;border-radius:11px;width:39px;height:39px}
+.dot{width:7px;height:7px;border-radius:50%;background:currentColor}.active{background:#e2f6ec;color:#12654d}.arch{background:#edf0f5;color:#516379}
+.rel{font:600 13px ui-monospace,monospace;overflow-wrap:anywhere}.line{height:6px;background:#e9eef2;border-radius:6px;overflow:hidden;margin-top:8px}.line i{display:block;height:100%;background:#15967e;border-radius:6px}
+.spread{justify-content:space-between;gap:5px}.warn{color:#975307}.old .line i{background:#c78c34}.old .meter,.old .count{color:#84531a}
+.detail{display:block;margin-top:5px;font-size:12px}.count{font-weight:600}.foot{padding:16px 21px;border-top:1px solid #e5eaf0}
+#none{padding:32px;text-align:center}#none button{margin-top:12px}footer{padding:18px 0 32px;line-height:1.7}.mobile{display:none}
+@media(max-width:940px){.grid{gap:12px;padding-inline:14px}.stat{padding-inline:15px}.icon{display:none}.tools h2{width:100%}}
+@media(max-width:760px){.bar{font-size:15px;gap:8px}.bar small{display:none}#mode{margin-left:auto;font-size:10px}.intro{align-items:flex-start;margin:22px 0 18px}.intro button{padding-inline:10px}.intro button span{display:none}
+#stats{grid-template-columns:1fr 1fr;padding:0;margin-bottom:16px}.stat{padding:14px}.stat:nth-child(odd){border-left:0}.stat:nth-child(n+3){border-top:1px solid #e6ebef}.value{font-size:25px;margin:6px 0}
+.tools{padding:15px;gap:8px}.search,.search input{width:100%}.tools select{flex:1;min-width:0;font-size:13px;padding:8px}
+.grid{grid-template-columns:1fr 1fr;gap:13px;padding:18px 15px}.head{display:none}.id,.meter{grid-column:1/-1}.mobile{display:inline;color:#627283;font-weight:400;font-size:12px}.grid>div:nth-child(even):last-child,.rel{text-align:right}.rel{font-family:inherit}.grid>div:last-child{font-size:13px}.foot{font-size:12px}}
+</style>
+<header><div class="wrap bar">
+<svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path fill="#54e1b4" d="M1 26 14 4h5L6 26zm10 0 10-17 10 17h-6l-4-7-4 7z"/></svg>
+AI Command Center <small>Portfolio locale</small><span class="pill" id="mode"></span></div></header>
+<main class="wrap">
+<div class="row intro"><div><h1>Portfolio progetti</h1><p id="subtitle"></p></div>
+<button onclick="location.reload()" aria-label="Ricarica dati locali">↻ <span>Ricarica</span></button></div>
+<section class="panel" id="stats" aria-label="Riepilogo portfolio"></section>
+<section class="panel">
+<div class="tools"><h2>Progetti</h2>
+<label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="query" type="search" aria-label="Cerca progetti" placeholder="Cerca nome o repository"></label>
+<select id="filter" aria-label="Filtra progetti"><option value="all">Tutti gli stati</option><option value="active">Attivi</option><option value="arch">Archiviati</option><option value="old">Non aggiornati</option><option value="missing">Dati mancanti</option></select>
+<select id="sort" aria-label="Ordina progetti"><option value="name">Nome A–Z</option><option value="percent">Avanzamento ↓</option><option value="agents">Agenti ↓</option><option value="time">Più recenti</option></select></div>
+<div class="grid head"><span>Progetto</span><span>Stato</span><span>Release</span><span>Avanzamento verificato</span><span>Agenti attivi</span><span>Ultimo dato</span></div>
+<div id="items"></div><div id="none" hidden><strong id="empty"></strong><br><button id="reset">Azzera filtri</button></div>
+<div id="total" class="foot muted" role="status"></div></section>
+<footer class="muted">Rilevazioni non aggiornate dopo 24 ore. I valori mancanti sono indicati con —. Le percentuali si riferiscono alla release indicata.</footer>
+</main>
+<script>
+const data=__DATA__, $=id=>document.getElementById(id);
+const esc=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+const palette=[['#136a61','#d8f6ec'],['#5351b3','#eae9ff'],['#2364aa','#e0efff'],['#b55524','#ffecdd'],['#9b406d','#fce4f1']];
+const shapes=['M3 19 12 4l9 15h-6l-3-6-3 6Z','M4 5h10a4 4 0 0 1 0 8H4zm0 10h13a3 3 0 0 1 0 6H4z','M21 7 12 2 3 7v10l9 5 9-5-5-3-4 2-4-2v-4l4-2 4 2z','M12 2 22 12 12 22 2 12zm0 6-4 4 4 4 4-4z','M3 3h18v5H9v3h9v5H9v5H3z'];
+const icons=['M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z','M3 12l6 6L21 5','M5 6h14v14H5z M12 2v4 M9 11v3 M15 11v3 M2 11v4 M22 11v4','M12 3a9 9 0 1 0 .1 0 M12 7v6l4 2'];
+function stat(title,value,hint,i){
+ const [ink,wash]=palette[i];return `<div class="stat"><span>${title}</span><div class="value">${value}<span class="icon" style="--ink:${ink};--wash:${wash}"><svg width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"><path d="${icons[i]}"/></svg></span></div><small>${hint}</small></div>`
+}
+$('mode').textContent=data.synthetic?'Demo · dati sintetici':'Solo locale';
+$('mode').classList.toggle('demo',data.synthetic);
+$('subtitle').textContent=data.synthetic?'Esempio isolato dal registro reale.':'Registro locale e ultime rilevazioni importate.';
+function card(r){
+ const i=r.index%5,[ink,wash]=palette[i],age=r.age;
+ const time=age===null?'—':age<1?'Adesso':age<60?age+' min fa':age<1440?Math.floor(age/60)+' ore fa':Math.floor(age/1440)+' g fa';
+ const notes=[];
+ if(r.delta!==null && (r.added||r.removed))notes.push('Ambito +'+r.added+' / −'+r.removed);
+ if(r.unknown)notes.push(r.unknown+' senza stato');
+ if(r.unverified)notes.push(r.unverified+' da verificare');
+ return `<article class="grid ${r.old?'old':''}">
+ <div class="id"><span class="logo" style="background:${wash}"><svg width="23" height="23" viewBox="0 0 24 24"><path fill="${ink}" fill-rule="evenodd" d="${shapes[i]}"/></svg></span><div><strong>${esc(r.name)}</strong><small>${esc(r.repo)}</small></div></div>
+ <div><span class="pill ${r.archived?'arch':'active'}"><b class="dot"></b>${r.archived?'Archiviato':'Attivo'}</span></div>
+ <div class="rel"><span class="mobile">Release </span>${esc(r.release??'—')}</div>
+ <div class="meter"><div class="row spread"><strong>${r.percent===null?'—':r.percent.toLocaleString('it-IT')+'%'}</strong><small>${r.total===null?'Non disponibile':r.total===0?'0/0 · Nessuna attività':r.done+' / '+r.total+' completate'}</small></div>
+ ${r.percent===null?'':'<div class="line"><i style="width:'+r.percent+'%"></i></div>'}
+ ${notes.length?'<span class="detail warn">'+notes.join(' · ')+'</span>':''}</div>
+ <div class="count"><span class="mobile">Agenti attivi </span>${r.agents??'—'}</div>
+ <div title="${r.observed||''}">${age===null?'Nessun dato':time}${r.old?'<strong class="detail warn">Non aggiornati</strong>':''}</div></article>`
+}
+function draw(){
+ const all=data.rows.map((r,index)=>{
+  const age=r.observed?Math.floor((Date.now()-Date.parse(r.observed))/60000):null;
+  return {...r,index,age,old:age>=1440,missing:r.total===null||r.agents===null||r.unknown>0};
+ });
+ const active=all.filter(r=>!r.archived),fresh=active.filter(r=>r.age!==null&&!r.old);
+ const known=fresh.filter(r=>r.agents!==null),scope=fresh.filter(r=>r.total!==null);
+ const sum=(rows,key)=>rows.reduce((s,r)=>s+r[key],0);
+ $('stats').innerHTML=stat('Progetti attivi',active.length,'Su '+all.length+' registrati',0)+
+ stat('Attività verificate',scope.length?sum(scope,'done')+' / '+sum(scope,'total'):'—','Dati recenti · '+scope.length+' progetti',1)+
+ stat('Agenti attivi',known.length?sum(known,'agents'):'—','Dati recenti · '+known.length+' progetti',2)+
+ stat('Da aggiornare',active.filter(r=>r.old||r.missing).length,'Non aggiornati o mancanti',3);
+ const q=$('query').value.trim().toLowerCase(),f=$('filter').value,s=$('sort').value;
+ const rows=all.filter(r=>(r.name+' '+r.repo).toLowerCase().includes(q)&&
+ (f==='all'||(f==='active'&&!r.archived)||(f==='arch'&&r.archived)||(f==='old'&&r.old)||(f==='missing'&&r.missing)));
+ const metric=r=>s==='time'?Date.parse(r.observed)||0:r[s]??-1;
+ rows.sort((a,b)=>(s==='name'?0:metric(b)-metric(a))||a.name.localeCompare(b.name,'it'));
+ $('items').innerHTML=rows.map(card).join('');
+ $('none').hidden=rows.length>0;$('reset').hidden=!all.length;
+ $('empty').textContent=all.length?'Nessun progetto corrisponde ai filtri':'Registro vuoto · crea un progetto con acc.registry';
+ $('total').textContent=rows.length+' di '+all.length+' progetti · Il riepilogo include tutti i progetti attivi.';
+}
+for(const id of ['query','sort','filter'])$(id).addEventListener('input',draw);
+$('reset').onclick=()=>{$('query').value='';$('filter').value='all';$('sort').value='name';draw()};
+draw();setInterval(draw,60000);
+</script>
+</html>

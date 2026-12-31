@@ -9,6 +9,7 @@ from contextlib import closing, contextmanager
 from pathlib import Path
 from uuid import uuid4
 
+from acc import storage
 from contracts.v1 import identifier, unique_fields
 
 FIELDS = {"name", "workspace", "owners", "repository", "settings"}
@@ -69,13 +70,12 @@ class Registry:
         finally:
             os.close(fd)
         with self.connection() as db:
-            db.execute("""CREATE TABLE IF NOT EXISTS projects (
-                id TEXT PRIMARY KEY NOT NULL, workspace TEXT UNIQUE NOT NULL,
-                details TEXT NOT NULL, archived INTEGER NOT NULL DEFAULT 0)""")
+            storage.migrate(db)
 
     @contextmanager
     def connection(self):
         with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("PRAGMA foreign_keys=ON")
             yield db
 
     @staticmethod
@@ -130,8 +130,23 @@ def main():
     commands.add_parser("create").add_argument("id", nargs="?")
     for action in ("edit", "archive", "restore"):
         commands.add_parser(action).add_argument("id")
+    commands.add_parser("history").add_argument("id")
+    for action in ("backup", "export"):
+        commands.add_parser(action).add_argument("destination")
+    commands.add_parser("recover").add_argument("source")
+    parser.add_argument("--store", type=Path, default=Path.home() / ".ai-command-center")
     args = parser.parse_args()
-    registry = Registry(Path.home() / ".ai-command-center")
+    if args.action == "recover":
+        storage.recover(args.source, args.store)
+        return
+    registry = Registry(args.store)
+    if args.action in ("backup", "export", "history"):
+        with registry.connection() as db:
+            if args.action == "history":
+                print(json.dumps(storage.history(db, args.id), indent=2))
+            else:
+                storage.publish(db, args.destination, as_json=args.action == "export")
+        return
     if args.action == "list":
         print(json.dumps(registry.list_projects(args.all), indent=2))
         return

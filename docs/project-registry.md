@@ -52,7 +52,7 @@ EOF_INPUT
   requires the directory to exist again. List includes active projects
   unless given `--all`. Mutations print only the ID. Errors return nonzero.
 - This is a local catalog. It does not change the v1 JSONL interchange
-  format. Migrations, backup, status history and recovery belong to ACC-011.
+  format. See [local storage](local-storage.md) for migrations, backups and history.
   Portfolio and detail views remain separate activities.
 
 Run `python3 -m unittest discover -s tests -p test_registry.py -v` for the
