@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 
 from acc.adapter import Attempt
 from acc.journal import digest
+from acc.rollup import exists
 
 SAFE = {
     "orchestrator": ("run_marker", "acknowledged"),
@@ -46,6 +47,9 @@ class Collector:
             detail TEXT NOT NULL, UNIQUE(project,correlation,position))""")
 
     def _check(self):
+        if exists(self.db, "telemetry_streams_v1") and self.db.execute(
+                "SELECT 1 FROM telemetry_streams_v1 WHERE project=? AND correlation=?", self.key).fetchone():
+            raise PermissionError("archived stream")
         row = self.db.execute("""SELECT session,agent,issue,task,position FROM marker_events_v1
             WHERE project=? AND correlation=? ORDER BY position DESC LIMIT 1""", self.key).fetchone()
         if row and row[:4] != self.binding:
@@ -69,8 +73,14 @@ class Collector:
             if position != last + 1:
                 raise ValueError("event gap")
             stamp = datetime.now(timezone.utc).isoformat(timespec="microseconds")
-            self.db.execute("INSERT INTO marker_events_v1 VALUES(NULL,?,?,?,?,?,?,?,?,?,?)",
-                            (*self.key, *self.binding, position, stamp, kind, detail))
+            cursor = None
+            if exists(self.db, "telemetry_streams_v1"):
+                # Never reuse a cursor from a removed event.
+                cursor = self.db.execute("""SELECT 1 + max(
+                    coalesce((SELECT max(id) FROM marker_events_v1),0),
+                    coalesce((SELECT max(last_id) FROM telemetry_streams_v1),0))""").fetchone()[0]
+            self.db.execute("INSERT INTO marker_events_v1 VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+                            (cursor, *self.key, *self.binding, position, stamp, kind, detail))
         return True
 
     def emit(self, kind, value):

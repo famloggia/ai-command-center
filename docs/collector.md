@@ -31,8 +31,8 @@ The private [SQLite journal](automatic.md#persistent-local-marker-history)
 gains an additive marker_events_v1 table on first use. Task and correlation
 aliases are derived from project-scoped digests. Session and agent filters
 also use digests. Keep the database local and out of version control.
-Events persist alongside the marker history. No network endpoint, automatic
-purge or production conversation logging is enabled.
+Events persist alongside the marker history. See [manual retention](retention.md) for confirmed stream cleanup.
+No automatic purge or production conversation logging is enabled.
 
 ## Reconnect
 
@@ -47,6 +47,7 @@ The collector records observations. The journal remains authoritative
 for command recovery. Never dispatch a command to reconstruct missing data.
 
 This is an internal stream, separate from the [v1 export](contracts-v1.md).
-The live console belongs to #17. To roll back, stop the launchers, keep
-the private journal intact and use a reviewed revert. The preceding
-version ignores the extra table. Never delete the journal to clear events.
+The live console belongs to #17. Stop launchers before rollback.
+Keep the private journal intact. After compaction, follow the
+[compatible recovery procedure](retention.md). Never delete the journal
+to clear events.
