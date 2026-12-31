@@ -3,12 +3,15 @@
 **Status: R1 verified for local development. R2 in progress.** The
 [adapter contract](docs/adapter.md) includes an offline simulation. A
 [guided relay](docs/guided-relay.md) tests a synthetic exchange with ChatGPT
-and the existing developer. Autonomous model calls remain disabled. No production release has been published.
+and the existing developer. The optional automatic pilot uses two subscription turns. No production release has been published.
 See the [local project registry](docs/project-registry.md).
 
 Run `python3 -m scripts.check_release` in a clean checkout. See the [Definition of Done and release checks](docs/definition-of-done.md).
 
 Public product backlog for a modular, local-first platform for human–AI engineering teams. The owner defines goals and approves critical actions; each project has a dedicated orchestrator and one or more authorized developer/specialist agents. Team size must be recommended with rationale and adjustable by the owner.
+
+## Test the automatic relay
+See [subscription relay](docs/automatic.md) for a one-command synthetic handoff.
 
 ## Try the portfolio
 See [local startup and health checks](docs/startup.md). Select a project name for details.

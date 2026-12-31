@@ -1,0 +1,119 @@
+"""One ephemeral structured exchange through ChatGPT-authenticated Codex."""
+import json
+import os
+import shutil
+import subprocess
+import tempfile
+import time
+from contextlib import contextmanager
+from pathlib import Path
+
+from acc.codex_probe import Wire
+from acc.current_session import included, require
+from contracts.v1 import unique_fields
+
+SCHEMA = dict(type="object", additionalProperties=False,
+              required=["project", "task", "correlation", "action"],
+              properties={k: {"type": "string"} for k in
+                          ("project", "task", "correlation", "action")})
+
+
+class Endpoint:
+    def __init__(self, wire):
+        self.wire = wire
+        self.seq = 0
+        self.deadline = time.monotonic() + 120
+        self.calls = 0
+        self.thread = None
+
+    def receive(self):
+        message = self.wire.receive(self.deadline)
+        require(not ("method" in message and "id" in message))
+        require(message.get("method") != "error")
+        return message
+
+    def rpc(self, method, **params):
+        self.seq += 1
+        self.wire.send(dict(id=self.seq, method=method, params=params))
+        while True:
+            msg = self.receive()
+            if "id" in msg:
+                require(type(msg["id"]) is int and msg["id"] == self.seq)
+                return msg["result"]
+
+    def gate(self):
+        account = self.rpc("account/read", refreshToken=False)
+        usage = self.rpc("account/rateLimits/read")
+        included(account, usage)
+
+    def open(self):
+        self.rpc("initialize", clientInfo=dict(name="acc_exchange", version="1"))
+        self.wire.send(dict(method="initialized"))
+        self.gate()
+        result = self.rpc("thread/start", cwd=self.wire.root, ephemeral=True,
+                          modelProvider="openai", sandbox="read-only",
+                          approvalPolicy="on-request",
+                          baseInstructions="Return only the requested JSON. Never use tools.")
+        thread = result["thread"]
+        require(result["modelProvider"] == "openai" and thread["ephemeral"] is True)
+        require(Path(result["cwd"]).resolve() == Path(self.wire.root).resolve())
+        require(result["sandbox"]["type"] == "readOnly"
+                and result["sandbox"].get("networkAccess") is False)
+        require(isinstance(thread["id"], str) and thread["id"])
+        self.thread = thread["id"]
+
+    def ask(self, prompt):
+        require(self.thread and self.calls < 2)
+        self.calls += 1
+        self.gate()
+        result = self.rpc("turn/start", threadId=self.thread, outputSchema=SCHEMA,
+                          input=[dict(type="text", text=prompt)],
+                          sandboxPolicy=dict(type="readOnly", networkAccess=False))
+        turn = result["turn"]["id"]
+        require(isinstance(turn, str) and turn)
+        answer = None
+        while True:
+            msg = self.receive()
+            method = msg.get("method")
+            if method not in ("item/started", "item/completed", "turn/completed"):
+                continue
+            data = msg["params"]
+            require(data["threadId"] == self.thread)
+            if method == "turn/completed":
+                final = data["turn"]
+                require(final["id"] == turn and final["status"] == "completed"
+                        and not final.get("error") and answer is not None)
+                return answer
+            item = data["item"]
+            require(data["turnId"] == turn and item["type"] in
+                    {"userMessage", "reasoning", "agentMessage"})
+            if method == "item/completed" and item["type"] == "agentMessage":
+                require(answer is None and len(item["text"]) <= 1024)
+                answer = json.loads(item["text"], object_pairs_hook=unique_fields)
+                require(type(answer) is dict)
+
+
+@contextmanager
+def endpoint():
+    executable = shutil.which("codex")
+    require(executable)
+    env = {k: os.environ[k] for k in ("HOME", "PATH", "CODEX_HOME", "TMPDIR") if k in os.environ}
+    args = [executable, "app-server", "--listen", "stdio://"]
+    for flag in ("apps", "plugins", "multi_agent", "multi_agent_v2", "shell_tool"):
+        args.extend(["--disable", flag])
+    for setting in ('web_search="disabled"', 'forced_login_method="chatgpt"',
+                    'model_provider="openai"', 'mcp_servers={}'):
+        args.extend(["-c", setting])
+    with tempfile.TemporaryDirectory() as root:
+        with subprocess.Popen(args, cwd=root, env=env, stdin=subprocess.PIPE,
+                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as process:
+            try:
+                client = Endpoint(Wire(process, root))
+                client.open()
+                yield client
+            finally:
+                process.terminate()
+                try:
+                    process.wait(timeout=2)
+                except subprocess.TimeoutExpired:
+                    process.kill()

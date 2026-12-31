@@ -50,7 +50,8 @@ def main():
     require(matches_decision(findings, metadata), "exact historical scope of #52")
     suites = unittest.defaultTestLoader.discover("tests")
     required = {"test_contracts", "test_privacy", "test_release", "test_adapter",
-                "test_bridge", "test_codex_probe", "test_current_session", "test_relay"}
+                "test_bridge", "test_codex_probe", "test_current_session", "test_relay",
+                "test_subscription", "test_automatic"}
     modules = set(test_modules(suites))
     require(required <= modules, "required suites discovered")
     result = unittest.TextTestRunner(stream=io.StringIO()).run(suites)
