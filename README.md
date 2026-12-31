@@ -28,6 +28,8 @@ Run `python3 -m acc.lifecycle < tests/fixtures/lifecycle.json` for an
 [offline lifecycle rehearsal](docs/lifecycle.md) with simulated sessions.
 Run `python3 -m acc.isolation rehearsal-one` to check [worktree isolation](docs/isolation.md)
 with synthetic assignments in a fresh local Git fixture.
+Run `python3 -m acc.effectiveness < tests/fixtures/effectiveness.json` for
+[role separation, measured throughput and fallback](docs/effectiveness.md).
 
 ## Test the automatic relay
 Run `python3 -m scripts.check_costs` for a [read-only subscription check](docs/costs.md).
