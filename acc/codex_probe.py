@@ -67,12 +67,13 @@ class CodexProbe:
     """A trusted caller grants one attempt and selects a fixed fixture."""
     capabilities = frozenset({Operation.EXECUTE, Operation.CANCEL})
 
-    def __init__(self, wire, grant: Attempt, *, slow=False):
+    def __init__(self, wire, grant: Attempt, *, slow=False, observe=None):
         if not isinstance(grant, Attempt):
             raise ValueError("attempt required")
         self._wire = wire
         self._grant = grant
         self._slow = slow
+        self._observe = observe
         self._state = State.NEW
         self.exit_code = None
         self._used = False
@@ -123,12 +124,18 @@ class CodexProbe:
             if msg.get("method") != "command/exec/outputDelta":
                 continue
             data = msg["params"]
+            if (self._observe and data["processId"] == attempt.correlation_id
+                    and data["stream"] == "stderr"):
+                self._observe("stderr", None)
             if data["processId"] != attempt.correlation_id or data["stream"] != "stdout":
                 raise ProbeError("unexpected stream")
             output += base64.b64decode(data["deltaBase64"], validate=True)
             if not b"acc-ready\n".startswith(output):
                 raise ProbeError("unexpected marker")
             if output == b"acc-ready\n":
+                if self._observe:
+                    self._observe("start", "marker")
+                    self._observe("stdout", output.decode().rstrip())
                 self._state = State.RUNNING
                 return Event(attempt, "start", False)
 
@@ -147,12 +154,20 @@ class CodexProbe:
         code = None
         while not ack or code is None:
             msg = self._wire.receive(self._deadline)
+            if msg.get("method") == "command/exec/outputDelta":
+                data = msg["params"]
+                if data["processId"] != attempt.correlation_id or data["stream"] not in ("stdout", "stderr"):
+                    raise ProbeError("unexpected stream")
+                if self._observe:
+                    self._observe(data["stream"], None)
             if msg.get("id") == 3 and msg.get("result") == {}:
                 ack = True
             if msg.get("id") == 2:
                 code = msg["result"]["exitCode"]
                 if type(code) is not int:
                     raise ProbeError("missing exit status")
+        if self._observe:
+            self._observe("end", code)
         self.exit_code = code
         self._state = State.READY
         if cancel and code == 0:
