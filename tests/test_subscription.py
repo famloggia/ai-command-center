@@ -46,3 +46,22 @@ class EndpointTests(unittest.TestCase):
         self.answer["params"]["item"]["text"] = '{"ok":true,"ok":false}'
         self.wire.receive.side_effect = [self.start, self.answer]
         self.assertRaises(ValueError, self.client.ask, "fixture")
+
+    def test_early_answer_and_terminal_are_preserved(self):
+        self.wire.receive.side_effect = [self.answer, self.end, self.start]
+        self.assertEqual(self.client.ask("fixture"), {"ok": True})
+
+    def test_disconnect_retires_connection(self):
+        self.wire.receive.side_effect = [self.start, BrokenPipeError()]
+        self.assertRaises(BrokenPipeError, self.client.ask, "fixture")
+        self.assertRaises(RuntimeError, self.client.ask, "fixture")
+        self.assertEqual(self.wire.send.call_count, 1)
+
+    def test_events_are_bounded(self):
+        self.wire.receive.side_effect = [self.answer] * 33
+        self.assertRaises(RuntimeError, self.client.ask, "fixture")
+
+    def test_turn_reuse_fails(self):
+        self.wire.receive.side_effect = [self.start, self.answer, self.end, dict(self.start, id=2)]
+        self.client.ask("fixture")
+        self.assertRaises(RuntimeError, self.client.ask, "fixture")
