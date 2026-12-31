@@ -6,12 +6,13 @@ from dataclasses import replace
 
 from acc.bridge import DEMO
 from acc.current_session import bound
+from acc.journal import journal
 from acc.permissions import MarkerPermissions
 from acc.relay import exchange
 from acc.subscription import endpoint
 
 
-def run(client, recheck, report):
+def run(client, recheck, report, history):
     grant = replace(DEMO, task_id="task_" + secrets.token_hex(6),
                     correlation_id="corr_" + secrets.token_hex(12))
     responses = []
@@ -23,7 +24,7 @@ def run(client, recheck, report):
             report("Requesting synthetic order.")
         responses.append(client.ask(prompt))
 
-    exchange(grant, recheck, MarkerPermissions([(grant, recheck)]),
+    exchange(grant, recheck, MarkerPermissions([(grant, recheck)]), history,
              lambda: responses[-1], send)
     report("PASS matched order, command result and receipt")
 
@@ -31,8 +32,8 @@ def run(client, recheck, report):
 def main():
     if len(sys.argv) != 2 or sys.argv[1] != "--demo":
         sys.exit("Use --demo for one included-usage test.")
-    with bound() as recheck, endpoint(recheck) as client:
-        run(client, recheck, lambda message: print(message, flush=True))
+    with bound() as recheck, journal() as history, endpoint(recheck) as client:
+        run(client, recheck, lambda message: print(message, flush=True), history)
 
 
 if __name__ == "__main__":
@@ -40,4 +41,4 @@ if __name__ == "__main__":
         main()
     except (OSError, RuntimeError, ValueError, KeyError, TypeError, IndexError,
             subprocess.SubprocessError, KeyboardInterrupt):
-        sys.exit("STOP incomplete exchange. Check binding, usage and transport. No automatic retry.")
+        sys.exit("STOP incomplete exchange. No retry. Run python3 -m scripts.review_marker status.")
