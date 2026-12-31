@@ -34,6 +34,11 @@ The v1 projection test supplies fixture timestamps and IDs in memory only.
 Run from the root with Python 3.9+ using
 `python3 -m unittest discover -s tests -p test_adapter.py -v`.
 
+## Portable example
+
+Use the [offline provider SDK](provider-sdk.md) for role binding,
+capability negotiation and a second implementation with delayed completion.
+
 ## Local transport pilots
 
 See the [bounded Codex command](codex-probe.md) and
