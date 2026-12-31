@@ -46,6 +46,8 @@ Run `python3 -m acc.effectiveness < tests/fixtures/effectiveness.json` for
 
 Run `python3 -m scripts.check_dispatch sample-one handoffs.html` to see
 [dependency checks and recovery](docs/dispatch.md) across local restarts.
+Run `python3 -m scripts.check_recovery` to rehearse
+[bounded retry and manual escalation](docs/recovery.md) in a private simulation.
 Choose fresh names for each run.
 
 Open **Approvazioni demo** in the local portfolio or run
