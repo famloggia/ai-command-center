@@ -79,6 +79,10 @@ def registered(store, approval):
     return mapping
 
 
+class AccessDenied(ValueError):
+    pass
+
+
 class RateLimit(ValueError):
     pass
 
@@ -96,6 +100,8 @@ def request(path, credential, limit=LIMIT):
                     response.headers.get("X-RateLimit-Remaining") == "0"
                     or response.headers.get("Retry-After") is not None)):
                 raise RateLimit("GitHub rate limit")
+            if response.status in (401, 403, 404):
+                raise AccessDenied("GitHub access unavailable")
             check(response.status == 200 and response.headers.get_content_type() == "application/json")
             body = response.read(limit + 1)
             check(len(body) <= limit)
@@ -129,7 +135,8 @@ def verify(mapping, credential=None):
           and repo.get("disabled") is False)
     if mapping.account is not None:
         permissions = repo.get("permissions")
-        check(type(permissions) is dict and permissions.get("pull") is True)
+        if type(permissions) is not dict or permissions.get("pull") is not True:
+            raise AccessDenied("GitHub read access unavailable")
     return dict(identity="verified" if mapping.account else "anonymous", owner="verified",
                 repository="verified", visibility=mapping.visibility, access="read-only")
 
@@ -146,17 +153,23 @@ def main():
     mode.add_argument("--approval", type=Path, help="private operator mapping file")
     parser.add_argument("--store", type=Path, help="existing private catalog directory")
     parser.add_argument("--sync", action="store_true", help="read issues and milestones")
+    parser.add_argument("--audit-file", type=Path, help="new file in a private directory outside the checkout")
+    parser.add_argument("--retry-offline", action="store_true", help="retry a disconnected sync once")
     parser.add_argument("--project", type=int, help="approved owner Project number")
     parser.add_argument("--fields", type=int, nargs="+", help="approved field IDs")
     args = parser.parse_args()
+    check(args.sync or (not args.retry_offline and args.audit_file is None))
     check((args.project is None) == (args.fields is None))
     check(args.project is None or (args.sync and not args.current))
-    if args.current:
-        check(args.store is None and Path.cwd().resolve() == ROOT)
-        project_directory(ROOT)
-        mapping = CURRENT
-    else:
-        mapping = registered(args.store or Path.home() / ".ai-command-center", args.approval)
+
+    def load():
+        if args.current:
+            check(args.store is None and Path.cwd().resolve() == ROOT)
+            project_directory(ROOT)
+            return CURRENT
+        return registered(args.store or Path.home() / ".ai-command-center", args.approval)
+
+    mapping = load()
     credential = None
     if mapping.account:
         check(sys.stdin.isatty())
@@ -164,8 +177,11 @@ def main():
             warnings.simplefilter("error", getpass.GetPassWarning)
             credential = getpass.getpass("GitHub read-only credential (hidden): ")
     if args.sync:
-        from acc.github_sync import Sync
-        snapshot = Sync(mapping, args.project, tuple(args.fields or ())).read(credential)
+        from acc.github_sync import Sync, audit_output
+        with audit_output(args.audit_file) as audit:
+            sync = Sync(mapping, args.project, tuple(args.fields or ()), audit=audit,
+                        actor="cli", recheck=load)
+            snapshot = sync.read(credential, retry_offline=args.retry_offline)
         print(json.dumps(snapshot.summary()))
     else:
         print(json.dumps(verify(mapping, credential)))
@@ -174,6 +190,8 @@ def main():
 def run():
     try:
         main()
+    except AccessDenied:
+        sys.exit("STOP GitHub access unavailable. Check existing permissions.")
     except RateLimit:
         sys.exit("STOP GitHub rate limit. Wait before retrying.")
     except (OSError, RuntimeError, TypeError, ValueError, KeyError, EOFError, KeyboardInterrupt,

@@ -108,7 +108,8 @@ class SyncTests(unittest.TestCase):
 
     def test_cli_rate_limit_distinct(self):
         self.verify.side_effect = RateLimit()
-        with patch("sys.argv", ["github", "--current", "--sync"]), patch("acc.github.project_directory"):
+        with patch("sys.argv", ["github", "--current", "--sync"]), patch("acc.github.project_directory"), \
+                patch("sys.stderr"):
             with self.assertRaisesRegex(SystemExit, "rate limit"):
                 run()
 
