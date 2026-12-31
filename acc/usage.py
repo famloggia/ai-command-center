@@ -49,6 +49,10 @@ def record(history, session, thread, total):
             if prior != (project, channel, *values):
                 raise ValueError("conflicting receipt")
             return False
+        db.execute("""CREATE TABLE IF NOT EXISTS token_dates_v1(
+            source TEXT NOT NULL, receipt BLOB NOT NULL,
+            day TEXT NOT NULL DEFAULT CURRENT_DATE, PRIMARY KEY(source,receipt))""")
+        db.execute("INSERT INTO token_dates_v1(source,receipt) VALUES(?,?)", key)
         db.execute("INSERT INTO token_receipts_v1 VALUES(?,?,?,?,'tokens',?,?,?,?)",
                    (*key, project, channel, *values))
         return True

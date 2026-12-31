@@ -41,3 +41,5 @@ unavailable. The same summary function serves the session and project.
 A simulated Codex transport exercises the automatic launcher, including
 early updates, repeated totals and missing final data. No provider call
 is needed. Runtime delivery of live usage notifications remains unverified.
+
+The [dashboard](dashboard.md) groups new receipts by UTC recording day. Older undated receipts remain in the lifetime summary.
