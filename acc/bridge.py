@@ -12,9 +12,9 @@ DEMO = Attempt(Session("project_demo", "agent_demo", "session_demo"),
                "issue_demo", "task_demo", "corr_demo")
 
 
-def execute(grant):
+def execute(grant, observe=None):
     with local_server() as wire:
-        adapter = CodexProbe(wire, grant)
+        adapter = CodexProbe(wire, grant, observe=observe)
         adapter.open(grant.session)
         adapter.start(Operation.EXECUTE, grant)
         terminal = adapter.poll(grant)

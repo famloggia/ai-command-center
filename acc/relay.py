@@ -7,7 +7,7 @@ import sys
 import time
 from dataclasses import replace
 
-from acc.bridge import Bridge, DEMO, VERSION, arguments
+from acc.bridge import Bridge, DEMO, VERSION, arguments, execute
 from acc.current_session import bound
 from acc.journal import journal
 from acc.permissions import MarkerPermissions
@@ -24,9 +24,27 @@ def receive(deadline):
     return json.loads(line, object_pairs_hook=unique_fields)
 
 
-def exchange(grant, recheck, permissions, history, read, emit, factory=Bridge):
+def exchange(grant, recheck, permissions, history, read, emit, factory=None):
     permissions.claim(grant, recheck)
     history.ready(grant)
+    events = history.collector(grant)
+    if factory is None:
+        factory = lambda attempt: Bridge(attempt, lambda item: execute(item, events.emit))
+    try:
+        _deliver(grant, recheck, permissions, history, read, emit, factory, events)
+    except (OSError, RuntimeError, ValueError, TypeError, KeyError, IndexError,
+            subprocess.SubprocessError, KeyboardInterrupt) as exc:
+        reason = "incomplete"
+        for category, label in ((TimeoutError, "timeout"), (ConnectionError, "disconnected"),
+                                (PermissionError, "denied"), (ValueError, "invalid")):
+            if isinstance(exc, category):
+                reason = label
+                break
+        events.emit("error", reason)
+        raise
+
+
+def _deliver(grant, recheck, permissions, history, read, emit, factory, events):
     scope = dict(project=grant.session.project_id, task=grant.task_id,
                  correlation=grant.correlation_id)
     order = dict(scope, action="run_marker")
@@ -35,6 +53,7 @@ def exchange(grant, recheck, permissions, history, read, emit, factory=Bridge):
          + json.dumps(order))
     if read() != order:
         raise ValueError("invalid handoff")
+    events.emit("orchestrator", order["action"])
     bridge = factory(grant)
     bridge.request(dict(jsonrpc="2.0", id=1, method="initialize",
                         params=dict(protocolVersion=VERSION, capabilities={},
@@ -54,6 +73,7 @@ def exchange(grant, recheck, permissions, history, read, emit, factory=Bridge):
     history.advance(grant, "result")
     # Authorization may have changed while the marker was running.
     permissions.verify(grant, recheck)
+    events.emit("developer", "marker_finished")
     receipt = dict(scope, phase="finish", exitCode=0)
     emit("Local developer result " + json.dumps(receipt) +
          ". If this matches the request and succeeded, reply only with one JSON object "
@@ -62,6 +82,7 @@ def exchange(grant, recheck, permissions, history, read, emit, factory=Bridge):
     if read() != dict(scope, action="acknowledged"):
         raise ValueError("invalid receipt")
     permissions.verify(grant, recheck)
+    events.emit("orchestrator", "acknowledged")
     history.advance(grant, "confirmed")
 
 

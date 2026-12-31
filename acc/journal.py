@@ -18,6 +18,10 @@ class Journal:
     def __init__(self, db):
         self.db = db
 
+    def collector(self, grant):
+        from acc.collector import Collector
+        return Collector(self.db, grant)
+
     def pending(self, project):
         return self.db.execute(
             "SELECT seq,phase FROM markers WHERE project=? AND phase IN ('dispatching','result')",
