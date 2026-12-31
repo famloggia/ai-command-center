@@ -7,7 +7,7 @@ from acc.subscription import Endpoint
 class InterruptTests(unittest.TestCase):
     def setUp(self):
         self.wire = Mock()
-        self.client = Endpoint(self.wire)
+        self.client = Endpoint(self.wire, Mock())
         self.client.thread = "temporary"
         self.client.gate = Mock()
         self.start = dict(id=1, result=dict(turn=dict(id="one")))

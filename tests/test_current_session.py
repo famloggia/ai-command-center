@@ -144,3 +144,22 @@ except BlockingIOError:
         with project_lock(self.root, home), patch("acc.current_session.ORIGIN", remote):
             with project_lock(other, home):
                 self.assertEqual(len(list(home.glob(".ai-command-center-lock-*"))), 2)
+
+
+class SenderTests(unittest.TestCase):
+    def test_account_binding_and_expiry(self):
+        from acc.current_session import bound
+        from contextlib import nullcontext
+        owner = "owner@example.invalid"
+        with patch("acc.current_session.project_lock", return_value=nullcontext("fixture")), \
+                patch("acc.current_session.check", side_effect=[owner, "other@example.invalid"]):
+            with bound() as verify:
+                valid = dict(account=dict(type="chatgpt", email=owner))
+                verify(valid)
+                for data in (dict(type="apiKey", email=owner), dict(type="chatgpt"),
+                             dict(type="chatgpt", email="other@example.invalid")):
+                    with self.assertRaises(RuntimeError) as failure:
+                        verify(dict(account=data))
+                    self.assertNotIn("@", str(failure.exception))
+                self.assertRaises(RuntimeError, verify)
+            self.assertRaises(RuntimeError, verify, valid)

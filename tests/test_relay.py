@@ -1,3 +1,4 @@
+from dataclasses import replace
 import io
 import json
 import unittest
@@ -67,3 +68,17 @@ class RelayTests(unittest.TestCase):
         self.assertRaises(RuntimeError, self.relay, self.request, self.ack)
         self.dispatch.assert_called_once_with(DEMO)
         self.assertEqual(len(self.output), 2)
+
+    def test_projects_with_identical_ticket_values(self):
+        other = replace(DEMO, session=replace(DEMO.session, project_id="project_second"))
+        order = dict(self.request, project=other.session.project_id)
+        receipt = dict(self.ack, project=other.session.project_id)
+        self.assertRaises(ValueError, self.relay, order, receipt)
+        self.dispatch.assert_not_called()
+        self.assertRaises(ValueError, self.relay, self.request, receipt)
+        self.dispatch.assert_called_once_with(DEMO)
+        dispatch = Mock(return_value=(Event(other, "finish", False), 0))
+        exchange(other, self.preflight, iter([order, receipt]).__next__, self.output.append,
+                 lambda grant: Bridge(grant, dispatch))
+        dispatch.assert_called_once_with(other)
+        self.assertNotIn("project_demo", self.output[-1])

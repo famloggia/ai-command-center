@@ -20,7 +20,8 @@ SCHEMA = dict(type="object", additionalProperties=False,
 
 
 class Endpoint:
-    def __init__(self, wire):
+    def __init__(self, wire, authorize):
+        self.authorize = authorize
         self.wire = wire
         self.seq = 0
         self.deadline = time.monotonic() + 120
@@ -55,6 +56,7 @@ class Endpoint:
         account = self.rpc("account/read", refreshToken=False)
         usage = self.rpc("account/rateLimits/read")
         included(account, usage)
+        self.authorize(account)
 
     def open(self):
         self.rpc("initialize", clientInfo=dict(name="acc_exchange", version="1"))
@@ -124,6 +126,7 @@ class Endpoint:
                 require(final["id"] == turn and final["status"] == "completed"
                         and not final.get("error") and answer is not None)
                 require(not self.pending)
+                self.gate()
                 self.failed = False
                 return answer
             item = data["item"]
@@ -136,7 +139,7 @@ class Endpoint:
 
 
 @contextmanager
-def endpoint():
+def endpoint(authorize):
     executable = shutil.which("codex")
     require(executable)
     env = {k: os.environ[k] for k in ("HOME", "PATH", "CODEX_HOME", "TMPDIR") if k in os.environ}
@@ -150,7 +153,7 @@ def endpoint():
         with subprocess.Popen(args, cwd=root, env=env, stdin=subprocess.PIPE,
                               stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as process:
             try:
-                client = Endpoint(Wire(process, root))
+                client = Endpoint(Wire(process, root), authorize)
                 client.open()
                 yield client
             finally:

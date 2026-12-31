@@ -109,3 +109,21 @@ The directory stays in place to keep one stable lock target. Never remove
 it during an exchange. Closing the descriptor releases the lock, including
 on process exit. Other machines, separate users and older versions that
 only lock their own checkout are outside the independent-clone guarantee.
+
+## Sender checks
+
+    python3 -m scripts.check_sender
+
+This opens an ephemeral channel without starting an inference turn.
+The current developer's ChatGPT account email comes from local provider
+metadata. The automatic endpoint must report the same value at startup,
+before each turn and after a completed reply before releasing its content.
+The comparison stays in memory and expires with the developer binding.
+The relay never puts the address in a prompt, ticket, diagnostic or file.
+Missing identity, changed account or unavailable usage stops the exchange.
+
+This checks continuity of the signed-in account on a trusted local client.
+It cannot distinguish people sharing a login, establish workspace membership
+from an email, or authenticate the author of pasted or web messages.
+Production project routing remains disabled. The offline two-project test
+uses synthetic grants with identical task and correlation identifiers.

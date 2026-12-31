@@ -29,7 +29,7 @@ def run(client, recheck, report):
 def main():
     if len(sys.argv) != 2 or sys.argv[1] != "--demo":
         sys.exit("Use --demo for one included-usage test.")
-    with bound() as recheck, endpoint() as client:
+    with bound() as recheck, endpoint(recheck) as client:
         run(client, recheck, lambda message: print(message, flush=True))
 
 
