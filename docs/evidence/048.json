@@ -1,0 +1,16 @@
+{
+    "crash": "rolled_back",
+    "escalation": "manual",
+    "isolation": "preserved",
+    "migration": "rolled_back_then_replayed",
+    "mode": "synthetic",
+    "network": "partial_discarded",
+    "projects": 2,
+    "rejected": [
+        "truncated",
+        "invalid_observation"
+    ],
+    "restore": "exact",
+    "retries": 1,
+    "telemetry": "scoped"
+}

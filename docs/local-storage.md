@@ -22,10 +22,13 @@ distinct from the domain interchange format. Both include workspace references,
 history and observations. Neither includes actual workspace files. Files are
 unencrypted. Keep them private and remove obsolete copies after review.
 Restore only trusted backups. Recovery checks version, integrity, foreign keys
-and current history consistency, then writes a new directory. Existing files
+and current history consistency. It also checks each observation payload
+and timestamp before writing a new directory. Existing files
 and catalogs are never overwritten. Inspect the recovered catalog before
 selecting it with `--store`. On errors retain the original and investigate.
 For legacy rollback use the offline copy with the prior code.
+
+See the [isolated recovery drills](resilience.md) for failure cases.
 
 Run `python3 -m unittest discover -s tests -p test_storage.py -v`. Fixtures
 use disposable synthetic directories only, including the forced exit test.
