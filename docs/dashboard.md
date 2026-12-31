@@ -41,3 +41,5 @@ conversion or remaining quota estimate.
 Run `python3 -m unittest discover -s tests -p test_dashboard.py` and
 `python3 -m unittest discover -s tests -p test_console.py` offline to
 reproduce aggregation, scope, UTC boundaries, replay and HTTP checks.
+
+See [local alerts](alerts.md) for stale data, worker thresholds and the read-only source comparison.

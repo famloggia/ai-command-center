@@ -1,6 +1,7 @@
 """Read-only, daily UTC totals for the trusted relay or isolated demo data."""
 from datetime import datetime, timedelta, timezone
 
+from acc.alerts import WORKER_SECONDS, usage_alerts, worker_alerts
 from acc.bridge import DEMO
 from acc.console import CHANNELS, LOCAL
 from acc.journal import journal
@@ -67,6 +68,7 @@ def dashboard(demo, project="", session="", period="14", home=None, now=None, re
             (project and project not in {p for p, _ in channels}) or
             (session and (project, session) not in channels)):
         raise ValueError("unknown filter")
+    clock = now
     now = now or datetime.now(timezone.utc)
     days = [(now.date() - timedelta(days=i)).isoformat() for i in reversed(range(int(period)))]
     # Generate a stable demo across period changes.
@@ -87,5 +89,9 @@ def dashboard(demo, project="", session="", period="14", home=None, now=None, re
                       rss_bytes=96 * 2**20, disk_total_bytes=512 * 2**30, disk_free_bytes=208 * 2**30)
     else:
         worker = sample() if resources else None
+    totals = aggregate(measured, saved.values())
     return dict(demo=demo, channels=channels, worker=worker, undated=undated, trend=trend,
-                measured=aggregate(measured, saved.values()), estimated=aggregate(r for r in selected if r[3] == "estimated"))
+                measured=totals, estimated=aggregate(r for r in selected if r[3] == "estimated"),
+                alerts=usage_alerts(totals, trend, undated),
+                worker_alerts=worker_alerts(worker, clock or datetime.now(timezone.utc)),
+                worker_seconds=WORKER_SECONDS)
