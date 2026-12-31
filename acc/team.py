@@ -83,7 +83,10 @@ class Team:
 
 
 def parse(raw):
-    data = json.loads(raw, object_pairs_hook=unique_fields)
+    return from_dict(json.loads(raw, object_pairs_hook=unique_fields))
+
+
+def from_dict(data):
     require(type(data) is dict and set(data) == {"version", "project_id", "members"},
             "unexpected team schema")
     require(type(data["version"]) is int and data["version"] == 1, "unsupported version")

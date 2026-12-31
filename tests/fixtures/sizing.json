@@ -1,0 +1,27 @@
+{
+  "team": {
+    "version": 1,
+    "project_id": "project_demo",
+    "members": [
+      {"agent_id": "agent_lead", "role": "orchestrator", "lifetime": "persistent", "parent_id": null, "subagent": false},
+      {"agent_id": "agent_dev", "role": "developer", "lifetime": "persistent", "parent_id": "agent_lead", "subagent": false}
+    ]
+  },
+  "work": {
+    "project_id": "project_demo",
+    "owner_limit": 1,
+    "sizes": [1, 2, 3],
+    "cpu_slots": 2,
+    "free_mib": 2048,
+    "worker_mib": 768,
+    "token_budget": 5000,
+    "pair_points": 1,
+    "pair_tokens": 300,
+    "tasks": [
+      {"id": 1, "depends": [], "points": 2, "parallel": false, "risk": "normal", "tokens": [400, 600]},
+      {"id": 2, "depends": [1], "points": 5, "parallel": true, "risk": "normal", "tokens": [800, 1400]},
+      {"id": 3, "depends": [1], "points": 4, "parallel": true, "risk": "normal", "tokens": [700, 1200]},
+      {"id": 4, "depends": [2, 3], "points": 3, "parallel": true, "risk": "high", "tokens": [600, 1000]}
+    ]
+  }
+}

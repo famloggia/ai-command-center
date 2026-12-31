@@ -20,6 +20,9 @@ Run `python3 -m acc.team < tests/fixtures/team.json` for an offline
 [role and parent check](docs/team.md). The example is synthetic.
 No agent starts and no permissions change.
 
+Run `python3 -m acc.sizing < tests/fixtures/sizing.json` to compare
+[developer counts and constraints](docs/sizing.md) without launching work.
+
 ## Test the automatic relay
 Run `python3 -m scripts.check_costs` for a [read-only subscription check](docs/costs.md).
 
