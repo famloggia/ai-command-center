@@ -49,7 +49,7 @@ def main():
     print("Historical findings:", sum(findings.values()), flush=True)
     require(matches_decision(findings, metadata), "exact historical scope of #52")
     suites = unittest.defaultTestLoader.discover("tests")
-    required = {"test_contracts", "test_privacy", "test_release"}
+    required = {"test_contracts", "test_privacy", "test_release", "test_adapter"}
     modules = set(test_modules(suites))
     require(required <= modules, "required suites discovered")
     result = unittest.TextTestRunner(stream=io.StringIO()).run(suites)
