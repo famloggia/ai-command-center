@@ -39,6 +39,10 @@ with synthetic assignments in a fresh local Git fixture.
 Run `python3 -m acc.effectiveness < tests/fixtures/effectiveness.json` for
 [role separation, measured throughput and fallback](docs/effectiveness.md).
 
+Run `python3 -m scripts.check_dispatch sample-one handoffs.html` to see
+[dependency checks and recovery](docs/dispatch.md) across local restarts.
+Choose fresh names for each run.
+
 ## Test the automatic relay
 Run `python3 -m scripts.check_costs` for a [read-only subscription check](docs/costs.md).
 
