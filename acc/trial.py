@@ -86,7 +86,7 @@ def trial(ask, report):
 def main():
     if sys.argv[1:] != ["--isolated"]:
         sys.exit("Use --isolated for a single subscription-backed task.")
-    with bound() as recheck, endpoint() as client:
+    with bound() as recheck, endpoint(recheck) as client:
         trial(client.ask, lambda label, visits, count:
               print(label, visits, "parent reads,", count, "tests passed", flush=True))
         recheck()

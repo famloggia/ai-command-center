@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from acc.current_session import ORIGIN, check, exclusive, project_directory, validate
+from acc.current_session import ORIGIN, check, exclusive, project_directory, project_lock, validate
 
 
 class BindingTests(unittest.TestCase):
@@ -96,3 +96,70 @@ except BlockingIOError:
         with patch.dict("os.environ", CODEX_THREAD_ID="other"), patch("subprocess.Popen") as popen:
             self.assertRaises(RuntimeError, check, "fixture", self.root)
             popen.assert_not_called()
+
+    def test_independent_clone_excluded_then_released(self):
+        self.git("-c", "user.name=Fixture", "-c", "user.email=test@example.invalid",
+                 "commit", "-q", "--allow-empty", "-m", "fixture")
+        other = self.root.parent / "other"
+        self.git("clone", "--no-local", "-q", ".", str(other))
+        self.git("-C", str(other), "remote", "set-url", "origin", ORIGIN)
+        self.assertNotEqual(project_directory(self.root), project_directory(other))
+        probe = """
+from pathlib import Path
+from acc.current_session import project_lock
+import sys
+root = Path(sys.argv[1])
+try:
+    with project_lock(root, root.parent):
+        pass
+except BlockingIOError:
+    sys.exit(23)
+"""
+        def attempt():
+            return subprocess.run([sys.executable, "-c", probe, str(other)], timeout=10).returncode
+
+        with project_lock(self.root, self.root.parent):
+            self.assertEqual(attempt(), 23)
+        self.assertEqual(attempt(), 0)
+
+    def test_refuse_shared_or_redirected_lock(self):
+        home = self.root.parent
+        with project_lock(self.root, home):
+            pass
+        target, = home.glob(".ai-command-center-lock-*")
+        target.chmod(0o755)
+        with self.assertRaises(RuntimeError), project_lock(self.root, home):
+            self.fail()
+        target.rmdir()
+        target.symlink_to(self.root)
+        with self.assertRaises(OSError), project_lock(self.root, home):
+            self.fail()
+
+    def test_distinct_synthetic_projects_do_not_contend(self):
+        home = self.root.parent
+        other = home / "second"
+        self.git("init", "-q", str(other))
+        remote = "https://example.invalid/synthetic/second.git"
+        self.git("-C", str(other), "remote", "add", "origin", remote)
+        with project_lock(self.root, home), patch("acc.current_session.ORIGIN", remote):
+            with project_lock(other, home):
+                self.assertEqual(len(list(home.glob(".ai-command-center-lock-*"))), 2)
+
+
+class SenderTests(unittest.TestCase):
+    def test_account_binding_and_expiry(self):
+        from acc.current_session import bound
+        from contextlib import nullcontext
+        owner = "owner@example.invalid"
+        with patch("acc.current_session.project_lock", return_value=nullcontext("fixture")), \
+                patch("acc.current_session.check", side_effect=[owner, "other@example.invalid"]):
+            with bound() as verify:
+                valid = dict(account=dict(type="chatgpt", email=owner))
+                verify(valid)
+                for data in (dict(type="apiKey", email=owner), dict(type="chatgpt"),
+                             dict(type="chatgpt", email="other@example.invalid")):
+                    with self.assertRaises(RuntimeError) as failure:
+                        verify(dict(account=data))
+                    self.assertNotIn("@", str(failure.exception))
+                self.assertRaises(RuntimeError, verify)
+            self.assertRaises(RuntimeError, verify, valid)

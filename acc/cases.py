@@ -124,7 +124,7 @@ def main():
         sys.exit("Use --isolated for two subscription-backed tasks")
     with bound() as recheck:
         for case in (release, colors):
-            with endpoint() as client:
+            with endpoint(recheck) as client:
                 result = isolated(case, client.ask)
             recheck()
             print("PASS", result, flush=True)

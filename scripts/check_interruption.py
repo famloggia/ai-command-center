@@ -10,7 +10,7 @@ def main():
     if sys.argv[1:]:
         sys.exit("No arguments accepted")
     with bound() as recheck:
-        with endpoint() as client:
+        with endpoint(recheck) as client:
             client.interrupt_probe()
         recheck()
     print("PASS isolated start, interrupt acknowledgement, interrupted terminal and developer recheck")

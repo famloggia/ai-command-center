@@ -1,5 +1,8 @@
 """Read-only preflight for the existing developer. Never starts a turn."""
 import fcntl
+import hashlib
+import pwd
+import stat
 import os
 import subprocess
 import time
@@ -49,6 +52,15 @@ def project_directory(root):
     return (root / common).resolve(strict=True)
 
 
+def principal(account):
+    # Compare provider metadata in memory only. Never accept identity from a prompt.
+    data = account["account"]
+    value = data.get("email")
+    require(data["type"] == "chatgpt" and isinstance(value, str)
+            and value == value.strip() and value.count("@") == 1 and all(value.split("@")))
+    return value
+
+
 def check(expected, directory):
     require(expected and Path.cwd().resolve() == ROOT)
     require(os.getenv("CODEX_THREAD_ID") == expected)
@@ -73,6 +85,7 @@ def check(expected, directory):
             usage = read(3, "account/rateLimits/read")
             thread = read(4, "thread/read", threadId=expected, includeTurns=False)["thread"]
             validate(account, usage, thread, expected, ROOT)
+            return principal(account)
         finally:
             process.terminate()
             try:
@@ -92,12 +105,41 @@ def exclusive(root):
 
 
 @contextmanager
+def project_lock(root, home):
+    """Use only the validated canonical origin, never an incoming project label."""
+    directory = project_directory(root)
+    key = hashlib.sha256(ORIGIN.encode()).hexdigest()
+    target = home / (".ai-command-center-lock-" + key)
+    target.mkdir(mode=0o700, exist_ok=True)
+    fd = os.open(target, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        info = os.fstat(fd)
+        require(info.st_uid == os.geteuid() and stat.S_IMODE(info.st_mode) == 0o700)
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        with exclusive(directory):
+            yield directory
+    finally:
+        os.close(fd)
+
+
+@contextmanager
 def bound():
-    directory = project_directory(ROOT)
-    with exclusive(directory):
+    home = Path(pwd.getpwuid(os.geteuid()).pw_dir)
+    with project_lock(ROOT, home) as directory:
         expected = os.getenv("CODEX_THREAD_ID")
-        check(expected, directory)
-        yield lambda: check(expected, directory)
+        owner = check(expected, directory)
+
+        def recheck(sender=None):
+            require(owner is not None)
+            if sender is None:
+                require(check(expected, directory) == owner)
+            else:
+                require(principal(sender) == owner)
+
+        try:
+            yield recheck
+        finally:
+            owner = None
 
 
 if __name__ == "__main__":
