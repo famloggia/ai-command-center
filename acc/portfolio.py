@@ -8,6 +8,7 @@ from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
+from acc.console import snapshot
 from acc.progress import InvalidRelease, progress, scope
 from acc.storage import verify
 from acc.registry import Registry, label, require
@@ -125,21 +126,32 @@ def serve(registry, sample, port):
         def do_GET(self):
             if self.headers.get("Host") != f"127.0.0.1:{self.server.server_port}":
                 return self.send_error(403)
-            if self.path not in ("/", "/health"):
+            if self.path not in ("/", "/health", "/console", "/events"):
                 return self.send_error(404)
             try:
-                rows = sample if sample is not None else portfolio(registry)
-                if self.path == "/health":
-                    body = b'{"status":"ok"}'
+                mime = "text/html"
+                if self.path == "/events":
+                    if (self.headers.get("X-ACC-Console") != "1" or
+                            self.headers.get("Sec-Fetch-Site", "same-origin") != "same-origin"):
+                        return self.send_error(403)
+                    mime = "application/json"
+                    body = json.dumps(snapshot(sample is not None)).encode()
+                elif self.path == "/console":
+                    body = Path(__file__).with_name("console.html").read_bytes()
                 else:
-                    body = render(rows, sample is not None)
-            except (OSError, sqlite3.Error, ValueError, KeyError, TypeError):
-                return self.send_error(503, "Catalog unavailable")
+                    rows = sample if sample is not None else portfolio(registry)
+                    if self.path == "/health":
+                        mime = "application/json"
+                        body = b'{"status":"ok"}'
+                    else:
+                        body = render(rows, sample is not None)
+            except (OSError, sqlite3.Error, ValueError, KeyError, TypeError, RuntimeError, OverflowError):
+                return self.send_error(503, "Local source unavailable")
             self.send_response(200)
-            mime = "application/json" if self.path == "/health" else "text/html"
+            self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("Content-Type", mime + "; charset=utf-8")
             self.send_header("Cache-Control", "no-store")
-            self.send_header("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; "
+            self.send_header("Content-Security-Policy", "default-src 'none'; connect-src 'self'; script-src 'unsafe-inline'; "
                              "style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'")
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
