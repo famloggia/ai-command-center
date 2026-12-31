@@ -107,6 +107,17 @@ class ConsoleTests(unittest.TestCase):
             get("/events", 403, **auth, **{"Sec-Fetch-Site": "cross-site"})
             get("/events?project=other", 404, **auth)
             self.assertTrue(json.loads(get("/events", 200, **auth))["demo"])
+            self.assertIn(b'href="/usage"', get("/", 200))
+            self.assertIn(b'Consumi e risorse', get("/usage", 200))
+            usage = {"X-ACC-Usage": "1"}
+            get("/usage-data", 403)
+            get("/usage-data", 403, Host="wrong.invalid", **usage)
+            get("/usage-data", 403, **usage, **{"Sec-Fetch-Site": "cross-site"})
+            for query in ("period=365", "period=7&period=14", "pid=1", "project=other"):
+                get("/usage-data?" + query, 400, **usage)
+            data = json.loads(get("/usage-data?project=Aurora&session=Verifica&period=7", 200, **usage))
+            self.assertTrue(data["demo"])
+            self.assertEqual(len(data["trend"]), 7)
             conn.close()
         finally:
             proc.terminate()

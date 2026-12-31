@@ -6,7 +6,7 @@
 <style>
 *{box-sizing:border-box}body{margin:0;color:#192838;background:#f4f6f9;font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
 header{background:#102334;color:white}.wrap{width:min(1170px,93%);margin:auto}.bar,.row,.tools,.id,.legend,.value{display:flex;align-items:center;gap:12px}
-.bar{height:68px;font-size:17px;font-weight:650;letter-spacing:-.4px}.bar small{font-weight:500;letter-spacing:0;color:#c5d0dc;margin-left:auto}
+.bar{min-height:68px;flex-wrap:wrap;padding-block:10px;font-size:17px;font-weight:650;letter-spacing:-.4px}.bar small{font-weight:500;letter-spacing:0;color:#c5d0dc;margin-left:auto}
 .pill{display:inline-flex;align-items:center;gap:6px;border-radius:20px;padding:5px 10px;background:#e6edf3;font-weight:600;font-size:12px;white-space:nowrap}
 #mode{color:#b4f8d8;background:#204337;letter-spacing:0}#mode.demo{color:#ffe0a2;background:#483d2c}
 h1{font-size:clamp(28px,4vw,36px);letter-spacing:-1.3px;margin:0}h2{font-size:19px;letter-spacing:-.5px;margin:0}p{color:#596a79;margin:7px 0 0;line-height:1.55}.intro{margin:32px 0 23px;justify-content:space-between}
@@ -48,7 +48,7 @@ button,select{cursor:pointer}button:hover,select:hover{border-color:#21776e}butt
 </style>
 <header><div class="wrap bar">
 <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path fill="#54e1b4" d="M1 26 14 4h5L6 26zm10 0 10-17 10 17h-6l-4-7-4 7z"/></svg>
-AI Command Center <small>Portfolio locale</small><a style="color:#adf3df;text-decoration:none;font-size:14px" href="/console">Console ↗</a><span class="pill" id="mode"></span></div></header>
+AI Command Center <small>Portfolio locale</small><a style="color:#adf3df;text-decoration:none;font-size:14px" href="/usage">Consumi ↗</a><a style="color:#adf3df;text-decoration:none;font-size:14px" href="/console">Console ↗</a><span class="pill" id="mode"></span></div></header>
 <main class="wrap">
 <section id="view" hidden>
 <button id="back">← Portfolio</button>

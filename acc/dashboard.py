@@ -1,0 +1,84 @@
+"""Read-only, daily UTC totals for the trusted relay or isolated demo data."""
+from datetime import datetime, timedelta, timezone
+
+from acc.bridge import DEMO
+from acc.console import CHANNELS, LOCAL
+from acc.journal import journal
+from acc.resources import sample
+from acc.usage import SOURCE, scope
+
+
+def local(days, home):
+    try:
+        with journal(home, readonly=True) as history:
+            db = history.db
+            db.execute("BEGIN")
+            tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+            if "token_receipts_v1" not in tables:
+                return [], 0
+            dated = "token_dates_v1" in tables
+            join = " LEFT JOIN token_dates_v1 USING(source,receipt)" if dated else ""
+            sql = ("SELECT " + ("day" if dated else "NULL") +
+                   ",input_count,output_count,cached,writes FROM token_receipts_v1" + join +
+                   " WHERE source=? AND project=? AND channel=? AND unit='tokens'")
+            rows, undated = [], 0
+            for day, *values in db.execute(sql, (SOURCE, *scope(DEMO.session))):
+                if day is None:
+                    undated += 1
+                elif day in days:
+                    if any(v is not None and (type(v) is not int or v < 0) for v in values):
+                        raise ValueError("invalid counters")
+                    rows.append((day, *LOCAL, "measured", *values))
+            return rows, undated
+    except FileNotFoundError:
+        return [], 0
+
+
+def examples(days):
+    for i, day in enumerate(days):
+        for j, (project, session) in enumerate(CHANNELS):
+            if (i + j) % 9 == 0:
+                continue
+            base = (275, 420, 330, 510, 210, 170, 390)[(i + j) % 7] * (j + 2) + i * 19
+            kind = "estimated" if j == 2 and i % 4 == 0 else "measured"
+            yield (day, project, session, kind, base, base // 3 + (i % 3) * 90,
+                   None if j == 2 else base // 4, 0 if j == 0 else None)
+
+
+def aggregate(rows):
+    rows = list(rows)
+    metrics = []
+    for index in range(4, 8):
+        known = [r[index] for r in rows if r[index] is not None]
+        metrics.append(dict(known=len(known), subtotal=str(sum(known)) if known else None))
+    # A missing input or output prevents a complete total. Cache never adds tokens.
+    complete = bool(rows) and all(m["known"] == len(rows) for m in metrics[:2])
+    total = sum(int(m["subtotal"]) for m in metrics[:2]) if complete else None
+    return dict(count=len(rows), metrics=metrics, total=str(total) if complete else None)
+
+
+def dashboard(demo, project="", session="", period="14", home=None, now=None, resources=False):
+    channels = CHANNELS if demo else (LOCAL,)
+    if (period not in ("7", "14", "30") or
+            (project and project not in {p for p, _ in channels}) or
+            (session and (project, session) not in channels)):
+        raise ValueError("unknown filter")
+    now = now or datetime.now(timezone.utc)
+    days = [(now.date() - timedelta(days=i)).isoformat() for i in reversed(range(int(period)))]
+    # Generate a stable demo across period changes.
+    if demo:
+        window = [(now.date() - timedelta(days=i)).isoformat() for i in reversed(range(30))]
+        rows, undated = examples(window), 0
+    else:
+        rows, undated = local(days, home)
+    selected = [r for r in rows if r[0] in days and (not project or r[1] == project)
+                and (not session or r[2] == session)]
+    measured = [r for r in selected if r[3] == "measured"]
+    trend = [dict(day=d, **aggregate(r for r in measured if r[0] == d)) for d in days]
+    if demo:
+        worker = dict(observed=now.isoformat(), active_processes=1, cpu_percent=3.2,
+                      rss_bytes=96 * 2**20, disk_total_bytes=512 * 2**30, disk_free_bytes=208 * 2**30)
+    else:
+        worker = sample() if resources else None
+    return dict(demo=demo, channels=channels, worker=worker, undated=undated, trend=trend,
+                measured=aggregate(measured), estimated=aggregate(r for r in selected if r[3] == "estimated"))

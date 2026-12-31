@@ -22,6 +22,8 @@ See the [two-project routing pilot](docs/sessions.md) for restart and isolation 
 See [local token accounting](docs/usage.md) to inspect coverage without starting a model turn.
 
 ## Try the portfolio
+Open **Consumi** for the [local usage dashboard](docs/dashboard.md).
+
 Use the optional [worker resource check](docs/resources.md) to measure local CPU, RAM and disk capacity.
 
 Open **Console** for the [read-only local event stream](docs/console.md).

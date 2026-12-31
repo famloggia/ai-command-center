@@ -8,7 +8,10 @@ from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
+from urllib.parse import parse_qsl
+
 from acc.console import snapshot
+from acc.dashboard import dashboard
 from acc.progress import InvalidRelease, progress, scope
 from acc.storage import verify
 from acc.resources import sample as resource_sample
@@ -119,7 +122,7 @@ def render(rows, synthetic):
     return template.replace("__DATA__", payload).encode()
 
 
-def serve(registry, sample, port):
+def serve(registry, sample, port, resources=False):
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args):
             pass
@@ -127,11 +130,28 @@ def serve(registry, sample, port):
         def do_GET(self):
             if self.headers.get("Host") != f"127.0.0.1:{self.server.server_port}":
                 return self.send_error(403)
-            if self.path not in ("/", "/health", "/console", "/events"):
+            route, _, query = self.path.partition("?")
+            if route != "/usage-data" and self.path not in ("/", "/health", "/console", "/events", "/usage"):
                 return self.send_error(404)
             try:
                 mime = "text/html"
-                if self.path == "/events":
+                if route == "/usage-data":
+                    if (self.headers.get("X-ACC-Usage") != "1" or
+                            self.headers.get("Sec-Fetch-Site", "same-origin") != "same-origin"):
+                        return self.send_error(403)
+                    try:
+                        fields = parse_qsl(query, keep_blank_values=True, strict_parsing=True, max_num_fields=3)
+                        filters = dict(fields)
+                        if len(filters) != len(fields) or filters.keys() - {"project", "session", "period"}:
+                            return self.send_error(400)
+                        data = dashboard(sample is not None, resources=resources, **filters)
+                    except ValueError:
+                        return self.send_error(400)
+                    mime = "application/json"
+                    body = json.dumps(data).encode()
+                elif self.path == "/usage":
+                    body = Path(__file__).with_name("usage.html").read_bytes()
+                elif self.path == "/events":
                     if (self.headers.get("X-ACC-Console") != "1" or
                             self.headers.get("Sec-Fetch-Site", "same-origin") != "same-origin"):
                         return self.send_error(403)
@@ -174,10 +194,13 @@ def options(argv=None):
     mode.add_argument("--demo", action="store_true", help="use synthetic data in memory")
     mode.add_argument("--observe", metavar="PROJECT", help="import one snapshot from stdin")
     parser.add_argument("--check", action="store_true", help="validate startup without serving")
+    parser.add_argument("--dashboard-resources", action="store_true", help="show worker metrics on local usage page")
     parser.add_argument("--resources", action="store_true", help="print one private startup sample to stderr")
     parser.add_argument("--store", type=Path, help="private catalog directory")
     parser.add_argument("--port", type=int, help="loopback port (8765 by default, 0 for automatic)")
     args = parser.parse_args(argv)
+    if args.dashboard_resources and (args.observe is not None or args.check):
+        parser.exit(2, "Use --dashboard-resources when serving.\n")
     if args.observe is not None and (not args.observe or args.check or args.resources or args.port is not None):
         parser.exit(2, "Use --observe PROJECT without --check, --resources or --port.\n")
     if args.demo and args.store is not None:
@@ -211,7 +234,7 @@ def main():
         observe(registry, args.observe, json.load(sys.stdin, object_pairs_hook=unique_fields), now)
     else:
         try:
-            serve(registry, sample, args.port)
+            serve(registry, sample, args.port, args.dashboard_resources)
         except OSError:
             sys.exit("Local server unavailable. Check loopback access or try --port 0.")
 
