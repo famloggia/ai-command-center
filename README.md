@@ -15,6 +15,8 @@ See [subscription relay](docs/automatic.md) for a one-command synthetic handoff.
 See [local acceptance evidence and operator drills](docs/iteration-019.md).
 See [local event collection](docs/collector.md) for privacy, replay and the isolated marker test.
 
+See the [two-project routing pilot](docs/sessions.md) for restart and isolation checks.
+
 ## Try the portfolio
 Open **Console** for the [read-only local event stream](docs/console.md).
 See [local startup and health checks](docs/startup.md). Select a project name for details.
