@@ -29,6 +29,7 @@ See [private daily exports and retention](docs/retention.md) for CSV, JSON and c
 
 ## Iteration and release dashboard
 See the [read-only dashboard](docs/releases.md) for verified totals, issue history and unresolved prerequisites.
+Expand [delivery evidence](docs/evidence.md) for pull requests, checks and rollback records.
 
 ## Try the portfolio
 Open **Consumi** for the [local usage dashboard](docs/dashboard.md) and [telemetry alerts](docs/alerts.md).

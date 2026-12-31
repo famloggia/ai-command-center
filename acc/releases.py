@@ -7,6 +7,7 @@ from datetime import date
 from html import escape
 from pathlib import Path
 
+from acc.evidence import review
 from acc.github import CURRENT, positive
 from acc.progress import progress, scope
 from contracts.v1 import unique_fields
@@ -33,8 +34,14 @@ def summarize(data):
         require(type(title) is str and title.strip() and len(title) <= 180)
         require(deps is None or (type(deps) is list and all(map(positive, deps))
                                  and len(set(deps)) == len(deps) and item["id"] not in deps))
+        delivery = None
+        if "delivery" in item:
+            delivery = review(item["id"], item.pop("delivery"), item.get("revision"))
+            if not delivery.supports_acceptance:
+                require(type(item.get("verified", False)) is bool)
+                item["verified"] = False
         items.append(item)
-        extra[item["id"]] = title, deps
+        extra[item["id"]] = title, deps, delivery
 
     leaves = scope(items, None)
     focus = data["focus"]
@@ -84,7 +91,12 @@ def render(data):
             blocked = ("Da controllare" if deps is None else
                        " ".join(link(f"issues/{d}", f"#{d}") for d in deps) or "—")
             evidence = link(f"issues/{key}", "Cronologia")
-            if row.get("revision"):
+            delivery = extra[key][2]
+            if delivery:
+                history = "".join(f"<li>{link(path, text)}</li>" for path, text in delivery.links)
+                evidence += (f'<details class="delivery"><summary>{delivery.target} · {delivery.checks}<br>{delivery.status}</summary>'
+                             f'<ol>{history}</ol></details>')
+            elif row.get("revision"):
                 evidence += " · " + link("commit/" + row["revision"], row["revision"][:7])
             state = row.get("state") or "Sconosciuto"
             if state == "DONE" and key in g["waiting"]:
