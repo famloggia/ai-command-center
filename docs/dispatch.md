@@ -15,6 +15,10 @@ has no grant. The fourth lacks capability. The page omits private bindings.
 
 ## Using the simulator
 
+These steps describe the original ACC-038 plan. For new plans with
+`"recovery": true`, use [reconciliation](recovery.md) instead of finish
+or fail. Existing journals retain their original semantics.
+
     python3 -m acc.dispatch --new sample-two < tests/fixtures/dispatch.json
     echo '{"events":[]}' | python3 -m acc.dispatch --resume sample-two
     echo '{"events":[{"seq":1,"action":"dispatch"}]}' | python3 -m acc.dispatch --resume sample-two

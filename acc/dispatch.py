@@ -6,12 +6,14 @@ import sqlite3
 import sys
 import uuid
 from contextlib import closing
+from dataclasses import replace
 from graphlib import TopologicalSorter
 from pathlib import Path
 
 from acc.adapter import Attempt, Session
 from acc.evidence import revision
 from acc.progress import STATES
+from acc.recovery import assess, validate
 from acc.scheduler import Queue, fields
 from acc.sizing import count
 from acc.team import from_dict
@@ -26,7 +28,11 @@ def parse(raw):
 
 class Router:
     def __init__(self, plan, run):
-        fields(plan, "team project_id limits tasks grants")
+        self.guarded = type(plan) is dict and "recovery" in plan
+        fields(plan, "team project_id limits tasks grants" + (" recovery" if self.guarded else ""))
+        require(not self.guarded or plan["recovery"] is True, "invalid recovery mode")
+        self.last_tick = 0
+        self.condition = "active"
         self.team = from_dict(plan["team"])
         require(plan["project_id"] == self.team.project_id, "project mismatch")
         self.queue = Queue(plan["limits"])
@@ -78,7 +84,7 @@ class Router:
         if n in self.queue.closed:
             return "failed"
         if n in self.queue.running:
-            return "active"
+            return self.condition
         if n in self.queue.waiting:
             return "queued"
         task = self.tasks[n]
@@ -98,6 +104,8 @@ class Router:
         return "ready"
 
     def dispatch(self, seq):
+        if self.active and self.condition in ("hold", "manual"):
+            return dict(result=self.condition)
         for n in sorted(self.tasks, key=lambda i: self.tasks[i]["priority"]):
             if self.state(n) == "ready":
                 task = self.tasks[n]
@@ -107,15 +115,41 @@ class Router:
         if not starts:
             return dict(result=result if self.queue.waiting else "idle")
         start, = starts
-        n = start["job"]
+        return self.assign(start["job"], seq)
+
+    def assign(self, n, seq):
+        self.condition = "active"
         slot = self.routes[n][0]
         member = self.team.members[slot - 1]
         correlation = self.run + str(seq)
         session = Session(self.team.project_id, member.agent_id, "session_" + correlation)
         self.team.member_for(session)
         self.active = Attempt(session, f"issue_{n}", f"task_{n}", "corr_" + correlation)
-        return dict(result="assigned", issue=n, slot=slot, attempt=start["attempt"],
+        return dict(result="assigned", issue=n, slot=slot, attempt=self.queue.running[n].attempt,
                     correlation=self.active.correlation_id)
+
+    def recover(self, event):
+        validate(event)
+        n = event["issue"]
+        job = self.queue.running.get(n)
+        if not job or event["slot"] != self.routes[n][0] or event["correlation"] != self.active.correlation_id:
+            return dict(result="stale")
+        if self.condition == "manual":
+            return dict(result="manual", reason="owner_required")
+        report = assess(event, self.team.project_id, job, self.last_tick, self.queue.pressure)
+        result = report["result"]
+        self.last_tick = max(self.last_tick, event["now"])
+        if result == "retry":
+            # Keep the same reservation. A queued sibling cannot consume this retry.
+            self.queue.running[n] = replace(job, attempt=job.attempt + 1)
+            report["assignment"] = self.assign(n, event["seq"])
+        elif result == "verify":
+            self.queue.step(dict(action="finish", job=n, attempt=job.attempt))
+            self.finished[n] = (self.active.correlation_id, event["source"]["revision"])
+            self.active = None
+        else:
+            self.condition = result
+        return report
 
     def step(self, event):
         action = event["action"]
@@ -125,6 +159,9 @@ class Router:
         if action == "pressure":
             fields(event, "seq action enabled")
             return dict(result=self.queue.step(dict(action=action, enabled=event["enabled"]))["result"])
+        if self.guarded and action == "reconcile":
+            return self.recover(event)
+        require(not self.guarded or action == "accept", "reconciliation required")
         require(action in ("finish", "fail", "accept"), "unknown action")
         fields(event, "seq action issue slot correlation" + ("" if action == "fail" else " revision"))
         n, slot, corr = event["issue"], event["slot"], event["correlation"]
