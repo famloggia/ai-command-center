@@ -1,6 +1,9 @@
 # AI Command Center
 
-**Status: R1 development.** The [local project registry](docs/project-registry.md) supports creating, editing, listing, archiving and restoring projects. No production release has been published.
+**Status: R1 verified for local development. R2 in progress.** The
+[adapter contract](docs/adapter.md) includes an offline simulation only.
+Live inference remains disabled. No production release has been published.
+See the [local project registry](docs/project-registry.md).
 
 Run `python3 -m scripts.check_release` in a clean checkout. See the [Definition of Done and release checks](docs/definition-of-done.md).
 
