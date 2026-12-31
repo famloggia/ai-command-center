@@ -5,6 +5,7 @@ from unittest.mock import patch
 
 from acc.github import CURRENT, RateLimit, request, run
 from acc.github_sync import Sync
+from acc.workflow import observe
 
 M = dict(id=45, number=1, title="Milestone", state="closed")
 I = dict(id=100, number=2, title="Sample", state="open", milestone=M,
@@ -95,6 +96,15 @@ class SyncTests(unittest.TestCase):
         self.assertEqual(result.fields, {100: {8: ("Status", {"name": "TODO"})}})
         self.assertIn("fields=8&per_page=20&after=next", self.fetch.call_args.args[0])
         self.assertFalse(sync.read("fixture").fields)
+
+    def test_workflow_observes_revisions_from_full_sync(self):
+        item = dict(id=77, content_type="Issue", content=I, updated_at="board-rev",
+                    fields=[dict(id=8, name="Status", value={"name": "VERIFY"})])
+        self.fetch.side_effect = [([M], ""), ([dict(I, updated_at="issue-rev")], ""), ([item], "")]
+        snapshot = Sync(ACCOUNT, 1, (8,)).read("fixture")
+        row = observe(snapshot, 2, 8)
+        self.assertEqual((row.item_id, row.issue_revision, row.item_revision, row.state),
+                         (77, "issue-rev", "board-rev", "VERIFY"))
 
     def test_cli_rate_limit_distinct(self):
         self.verify.side_effect = RateLimit()
