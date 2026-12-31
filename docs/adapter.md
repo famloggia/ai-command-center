@@ -33,3 +33,9 @@ The v1 projection test supplies fixture timestamps and IDs in memory only.
 
 Run from the root with Python 3.9+ using
 `python3 -m unittest discover -s tests -p test_adapter.py -v`.
+
+## Local transport pilots
+
+See the [bounded Codex command](codex-probe.md) and
+[local MCP handoff](orchestrator-bridge.md) for optional checks.
+Neither pilot enables inference.
