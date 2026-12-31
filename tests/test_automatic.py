@@ -33,7 +33,7 @@ class AutomaticTests(unittest.TestCase):
         self.client.ask.side_effect = answer
         run(self.client, self.recheck, self.messages.append)
         self.assertEqual(self.client.ask.call_count, 2)
-        self.assertEqual(self.recheck.call_count, 2)
+        self.assertEqual(self.recheck.call_count, 3)
         self.assertEqual(self.dispatch.call_count, 1)
         self.assertTrue(self.messages[-1].startswith("PASS"))
         self.assertNotIn("corr_", str(self.messages))

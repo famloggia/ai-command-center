@@ -97,3 +97,7 @@ and included usage are checked separately.
 
 The first command uses temporary repositories. The second reads session
 metadata without initiating a model turn.
+
+The marker exchange rechecks developer authorization before dispatch,
+before sharing the result and after the receipt. Losing authorization
+after dispatch cannot undo a completed command. Stop without retrying.
