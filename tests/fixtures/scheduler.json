@@ -1,0 +1,24 @@
+{
+  "limits": {"concurrency": 1, "cpu": 2, "mib": 1024, "capacity": 3, "projects": [1, 1]},
+  "events": [
+    {"action": "submit", "job": 1, "project": 1, "priority": 2, "cpu": 1, "mib": 512},
+    {"action": "submit", "job": 2, "project": 1, "priority": 0, "cpu": 2, "mib": 768},
+    {"action": "submit", "job": 3, "project": 2, "priority": 1, "cpu": 1, "mib": 256},
+    {"action": "dispatch"},
+    {"action": "submit", "job": 4, "project": 2, "priority": 1, "cpu": 1, "mib": 256},
+    {"action": "fail", "job": 2, "attempt": 1},
+    {"action": "dispatch"},
+    {"action": "finish", "job": 3, "attempt": 1},
+    {"action": "pressure", "enabled": true},
+    {"action": "dispatch"},
+    {"action": "pressure", "enabled": false},
+    {"action": "submit", "job": 4, "project": 2, "priority": 1, "cpu": 1, "mib": 256},
+    {"action": "dispatch"},
+    {"action": "finish", "job": 2, "attempt": 1},
+    {"action": "finish", "job": 2, "attempt": 2},
+    {"action": "dispatch"},
+    {"action": "finish", "job": 4, "attempt": 1},
+    {"action": "dispatch"},
+    {"action": "finish", "job": 1, "attempt": 1}
+  ]
+}
