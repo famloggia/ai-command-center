@@ -18,7 +18,7 @@ class AutomaticTests(unittest.TestCase):
         patcher = patch("acc.automatic.exchange", side_effect=self.exchange)
         patcher.start()
         self.addCleanup(patcher.stop)
-        self.client = Mock()
+        self.client = Mock(thread="fixture", usage={})
         self.recheck = Mock()
         self.messages = []
         stack = ExitStack()

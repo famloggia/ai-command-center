@@ -10,6 +10,7 @@ from acc.journal import journal
 from acc.permissions import MarkerPermissions
 from acc.relay import exchange
 from acc.subscription import endpoint
+from acc.usage import record
 
 
 def run(client, recheck, report, history):
@@ -26,6 +27,7 @@ def run(client, recheck, report, history):
 
     exchange(grant, recheck, MarkerPermissions([(grant, recheck)]), history,
              lambda: responses[-1], send)
+    record(history, grant.session, client.thread, client.usage)
     report("PASS matched order, command result and receipt")
 
 

@@ -1,6 +1,6 @@
 # AI Command Center
 
-**Status: R1 verified for local development. R2 in progress.** The
+**Status: R2 verified for local development. R3 in progress.** The
 [adapter contract](docs/adapter.md) includes an offline simulation. A
 [guided relay](docs/guided-relay.md) tests a synthetic exchange with ChatGPT
 and the existing developer. The optional automatic pilot uses two subscription turns. No production release has been published.
@@ -16,6 +16,8 @@ See [local acceptance evidence and operator drills](docs/iteration-019.md).
 See [local event collection](docs/collector.md) for privacy, replay and the isolated marker test.
 
 See the [two-project routing pilot](docs/sessions.md) for restart and isolation checks.
+
+See [local token accounting](docs/usage.md) to inspect coverage without starting a model turn.
 
 ## Try the portfolio
 Open **Console** for the [read-only local event stream](docs/console.md).

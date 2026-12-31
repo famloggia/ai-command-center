@@ -11,6 +11,7 @@ from pathlib import Path
 
 from acc.codex_probe import Wire
 from acc.current_session import included, require
+from acc.usage import FIELDS, counts
 from contracts.v1 import unique_fields
 
 SCHEMA = dict(type="object", additionalProperties=False,
@@ -27,6 +28,7 @@ class Endpoint:
         self.deadline = time.monotonic() + 120
         self.calls = 0
         self.thread = None
+        self.usage = {}
         self.pending = deque()
         self.seen = set()
         self.failed = False
@@ -48,7 +50,10 @@ class Endpoint:
             if "id" in msg:
                 require(type(msg["id"]) is int and msg["id"] == self.seq)
                 return msg["result"]
-            if msg.get("method") in ("item/started", "item/completed", "turn/completed"):
+            if method == "turn/start" and msg.get("method") == "thread/tokenUsage/updated":
+                require(len(self.pending) < 32)
+                self.pending.append(msg)
+            elif msg.get("method") in ("item/started", "item/completed", "turn/completed"):
                 require(method == "turn/start" and len(self.pending) < 32)
                 self.pending.append(msg)
 
@@ -113,10 +118,19 @@ class Endpoint:
         self.failed = True
         turn = self._start(prompt, schema)
         answer = None
+        self.usage = {}
         while True:
             msg = self.next_event()
             require("id" not in msg)
             method = msg.get("method")
+            if method == "thread/tokenUsage/updated":
+                data = msg["params"]
+                require(data["threadId"] == self.thread and data["turnId"] == turn)
+                total = data["tokenUsage"].get("total")
+                if total is None:
+                    total = {}
+                self.usage = dict(zip(FIELDS, counts(total)))
+                continue
             if method not in ("item/started", "item/completed", "turn/completed"):
                 continue
             data = msg["params"]
