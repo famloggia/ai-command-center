@@ -46,3 +46,14 @@ class ProgressTests(unittest.TestCase):
                      [issue(1, verified="true")], [issue(1, revision="short")]):
             with self.assertRaises(ValueError):
                 progress(rows)
+
+    def test_padding_cannot_hide_unfinished_work(self):
+        for value in ("R1 ", " R1", "R1\t", "\u00a0R1", "R1\n", ""):
+            rows = [issue(1), issue(2, release=value, state="TODO")]
+            self.assertRaises(ValueError, progress, rows, "R1")
+            self.assertRaises(ValueError, progress, rows)
+            self.assertRaises(ValueError, progress, [], "R1", rows)
+            self.assertRaises(ValueError, progress, None, value)
+        rows = [issue(1), issue(2, state="TODO")]
+        self.assertEqual(progress(rows, "R1")["percent"], 50)
+        self.assertEqual(progress([issue(1, release="Sprint 1")], "Sprint 1")["percent"], 100)
