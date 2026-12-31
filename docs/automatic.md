@@ -33,3 +33,30 @@ It does not attach to an existing chatgpt.com conversation. Use the
 [guided procedure](guided-relay.md) to test that distinct surface.
 Do not present the fixture as arbitrary project execution, a global lock,
 or proof of model interruption. Live validation used CLI 0.172.0.
+
+## Controlled interruption and development trial
+
+Both checks are opt-in. Each uses at most one included model turn and
+requires the same account and checkout gates as the automatic demo.
+Run from the root of a full checkout in an existing Codex session.
+
+    python3 -m scripts.check_interruption
+    python3 -m acc.trial --isolated
+
+The first command creates a fresh ephemeral thread and rejects the current
+developer ID. It interrupts only the turn it just started. Require both the
+matching acknowledgement and the matching interrupted terminal notification
+in either order. Timeout, disconnect, unrelated terminal or normal completion
+is inconclusive. The original developer binding is checked again after exit.
+
+The second command copies the progress module and two test files from
+53784c5 into a temporary directory. Keep that commit reachable in a full
+clone. The 256-node chain counts parent lookups, including validation.
+The model sees the public traversal fragment and proposes three edits.
+The runner accepts only syntax trees matching the reviewed optimization.
+It writes local constants, never raw generated code, then reruns the same
+eight tests and requires at most 512 lookups. The test process uses isolated
+Python with an empty environment. The temporary directory is removed on exit.
+This provides filesystem separation for trusted fixture code. It is not
+a security boundary for arbitrary code. No change to the live calculator
+is applied. Review a separate product change before adopting the optimization.
