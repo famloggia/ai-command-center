@@ -190,3 +190,24 @@ requires the existing authenticated developer and available usage.
 No automatic retry, remote history or semantic comparison of new tasks.
 Use `python3 -m unittest discover -s tests -p test_journal.py` for
 disposable restart tests.
+
+## Rehearse manual review in isolation
+
+Run each command separately from the authorized local developer session.
+Each command starts one harmless fixed Codex marker, uses a disposable
+journal and simulates a different communication failure. No model turn
+or production history is involved.
+
+    python3 -m scripts.check_review dispatching
+    python3 -m scripts.check_review result
+
+Wait for the independent marker check (exit 0) and the REVIEW line.
+For this exercise only, type `retire-reviewed 1 dispatching` or
+`retire-reviewed 1 result` to match the displayed phase. If the evidence
+does not match, stop. The drill reopens the database, rejects the old
+ticket and checks eligibility of a fresh ticket without executing it.
+The temporary directory disappears even on cancellation.
+
+In an actual incident use the status command above. Never copy example
+numbers into a real review. Exit 0 alone cannot prove receipt. Without
+evidence and a decision to abandon the ticket, leave the block in place.
