@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="it">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Approvazioni · AI Command Center</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#163244;background:#f2f6f7;font:15px/1.5 system-ui}
+header{background:#102838;color:white}.wrap{max-width:1130px;margin:auto;padding:0 22px}
+.bar,.line,.buttons{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.bar{min-height:64px;font-weight:650;font-size:17px}.bar small{color:#a7f3df}
+h1{font-size:clamp(28px,4vw,36px);letter-spacing:-1px;margin:26px 0 0}h2{font-size:19px;margin:0}
+p{margin:5px 0 16px;color:#496174}.grid{display:grid;grid-template-columns:320px 1fr;gap:20px;align-items:start;margin:24px 0}
+section,aside{background:white;border:1px solid #dce5ea;border-radius:16px;padding:22px;min-width:0}
+label{display:block;font-weight:620;margin:18px 0 6px}
+button,select{font:inherit;color:inherit;border:1px solid #bbced7;background:white;border-radius:9px;padding:9px 12px;min-height:40px}
+button{font-weight:620;cursor:pointer}select,aside button{width:100%}button:hover,select:hover{border-color:#087965}
+:focus-visible{outline:3px solid #249c90;outline-offset:3px}.primary{background:#076c60;color:white;border-color:#076c60}
+small,.hint{font-size:13px;color:#496174}.hint{margin-top:8px}article{border-top:1px solid #dfebef;padding:17px 0}
+article:last-child{padding-bottom:0}article p{margin:5px 0}.buttons{justify-content:flex-start;margin-top:12px}
+.tag{background:#edf1f4;border-radius:18px;padding:4px 10px;font-size:12px;font-weight:700}
+.pending{color:#7d4a03;background:#fff2d6}.approved,.used{color:#036050;background:#daf7ed}
+.blocked,.expired,.rejected{color:#943d29;background:#ffebe5}#meter{width:100%;accent-color:#087965}
+#context{color:#076c60;font-weight:650}.clock{padding:14px 0 0;margin-top:16px;border-top:1px solid #dfebef}
+@media(max-width:800px){.grid{grid-template-columns:1fr}.wrap{padding:0 14px}.bar{padding-block:12px}section,aside{padding:16px}}
+</style>
+<header><div class="wrap bar">AI Command Center<small>R6 · Simulazione locale</small></div></header>
+<main class="wrap">
+<h1>Coda delle approvazioni</h1>
+<p>Prova le regole di autonomia. Tutte le azioni restano simulate e ricaricando la pagina si riparte da zero.</p>
+<noscript>Per usare questa demo occorre JavaScript.</noscript>
+<div class="grid">
+<aside>
+<h2>Regole della sessione</h2>
+<p id="context" class="hint"></p>
+<label for="mode">Modalità</label>
+<select id="mode"><option value="review">Manuale</option><option value="read">Supervisionata</option><option value="draft">Autonomia limitata</option></select>
+<p class="hint" id="scope"></p>
+<p class="hint">Il cambio di modalità annulla richieste e conferme aperte. Il conteggio resta invariato.</p>
+<div class="line"><b>Autorizzazioni</b><span id="quota"></span></div>
+<progress id="meter" aria-label="Autorizzazioni consumate"></progress>
+<p class="hint" id="duration"></p>
+<label for="action">Nuova richiesta</label>
+<select id="action"></select>
+<div class="buttons"><button class="primary" id="request">Invia richiesta</button></div>
+<div class="clock"><button id="advance"></button></div>
+</aside>
+<section><div class="line"><h2>Richieste e decisioni</h2><span class="tag pending" role="status" id="count"></span></div>
+<p class="hint">Le richieste più recenti sono in alto. Le operazioni rischiose restano bloccate in ogni modalità.</p>
+<div id="items"></div></section>
+</div></main>
+<script type="application/json" id="model">__MODEL__</script>
+<script>__SCRIPT__</script>
+</html>
