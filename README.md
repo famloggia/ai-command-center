@@ -5,7 +5,8 @@
 [guided relay](docs/guided-relay.md) tests a synthetic exchange with ChatGPT
 and the existing developer. The optional automatic pilot uses two subscription turns. No production release has been published.
 See the [local project registry](docs/project-registry.md) and
-[read-only GitHub verification](docs/github.md). Real token receipt
+[read-only GitHub verification](docs/github.md). Run
+`python3 -m acc.github --current --sync` for a [backlog summary](docs/github.md#read-only-backlog-sync). Real token receipt
 validation remains tracked separately in [#77](https://github.com/famloggia/ai-command-center/issues/77).
 
 Run `python3 -m scripts.check_release` in a clean checkout. See the [Definition of Done and release checks](docs/definition-of-done.md).
