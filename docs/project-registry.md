@@ -57,3 +57,5 @@ EOF_INPUT
 
 Run `python3 -m unittest discover -s tests -p test_registry.py -v` for the
 isolated lifecycle, restart, collision and permission tests.
+
+[GitHub mapping](github.md) is a separate read-only check for an active entry with explicit operator approval.
