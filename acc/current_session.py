@@ -1,5 +1,8 @@
 """Read-only preflight for the existing developer. Never starts a turn."""
 import fcntl
+import hashlib
+import pwd
+import stat
 import os
 import subprocess
 import time
@@ -92,9 +95,27 @@ def exclusive(root):
 
 
 @contextmanager
+def project_lock(root, home):
+    """Use only the validated canonical origin, never an incoming project label."""
+    directory = project_directory(root)
+    key = hashlib.sha256(ORIGIN.encode()).hexdigest()
+    target = home / (".ai-command-center-lock-" + key)
+    target.mkdir(mode=0o700, exist_ok=True)
+    fd = os.open(target, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        info = os.fstat(fd)
+        require(info.st_uid == os.geteuid() and stat.S_IMODE(info.st_mode) == 0o700)
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        with exclusive(directory):
+            yield directory
+    finally:
+        os.close(fd)
+
+
+@contextmanager
 def bound():
-    directory = project_directory(ROOT)
-    with exclusive(directory):
+    home = Path(pwd.getpwuid(os.geteuid()).pw_dir)
+    with project_lock(ROOT, home) as directory:
         expected = os.getenv("CODEX_THREAD_ID")
         check(expected, directory)
         yield lambda: check(expected, directory)
