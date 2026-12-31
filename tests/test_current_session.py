@@ -146,6 +146,36 @@ except BlockingIOError:
                 self.assertEqual(len(list(home.glob(".ai-command-center-lock-*"))), 2)
 
 
+    def test_abrupt_exit_releases_both_locks(self):
+        import select
+        import signal
+        probe = """
+from pathlib import Path
+from acc.current_session import project_lock
+import sys
+root = Path(sys.argv[1])
+with project_lock(root, root.parent):
+    print("ready", flush=True)
+    sys.stdin.read()
+"""
+        with subprocess.Popen([sys.executable, "-c", probe, str(self.root)],
+                              stdin=subprocess.PIPE, stdout=subprocess.PIPE) as child:
+            try:
+                self.assertTrue(select.select([child.stdout], [], [], 10)[0])
+                self.assertEqual(child.stdout.readline(), b"ready\n")
+                with self.assertRaises(BlockingIOError), project_lock(self.root, self.root.parent):
+                    self.fail("concurrent lock holder")
+                child.kill()
+                self.assertEqual(child.wait(timeout=5), -signal.SIGKILL)
+            finally:
+                if child.poll() is None:
+                    child.kill()
+        with project_lock(self.root, self.root.parent) as common:
+            self.assertEqual(common, self.root / ".git")
+            target, = self.root.parent.glob(".ai-command-center-lock-*")
+            self.assertEqual(list(target.iterdir()), [])
+
+
 class SenderTests(unittest.TestCase):
     def test_account_binding_and_expiry(self):
         from acc.current_session import bound

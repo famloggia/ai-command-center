@@ -127,3 +127,12 @@ It cannot distinguish people sharing a login, establish workspace membership
 from an email, or authenticate the author of pasted or web messages.
 Production project routing remains disabled. The offline two-project test
 uses synthetic grants with identical task and correlation identifiers.
+
+## Abrupt exit
+
+The operating system releases both locks on process death. The regression
+test kills only its disposable child after a readiness signal and checks
+immediate reacquisition without deleting the lock directory. A new launch
+must validate the developer again and use a fresh ticket. An interrupted
+command may already have run. Never infer success, resume it or retry it
+automatically. Reconcile any uncertain outcome before requesting new work.
