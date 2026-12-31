@@ -79,7 +79,11 @@ def registered(store, approval):
     return mapping
 
 
-def get(path, credential):
+class RateLimit(ValueError):
+    pass
+
+
+def request(path, credential, limit=LIMIT):
     # Fixed TLS host, no proxy, redirect following, cookies or HTTP debug output.
     headers = {"User-Agent": "AI-Command-Center", "Accept": "application/vnd.github+json"}
     if credential is not None:
@@ -88,12 +92,21 @@ def get(path, credential):
         client.set_debuglevel(0)
         client.request("GET", path, headers=headers)
         with client.getresponse() as response:
+            if response.status == 429 or (response.status == 403 and (
+                    response.headers.get("X-RateLimit-Remaining") == "0"
+                    or response.headers.get("Retry-After") is not None)):
+                raise RateLimit("GitHub rate limit")
             check(response.status == 200 and response.headers.get_content_type() == "application/json")
-            body = response.read(LIMIT + 1)
-            check(len(body) <= LIMIT)
+            body = response.read(limit + 1)
+            check(len(body) <= limit)
             data = json.loads(body, object_pairs_hook=unique_fields)
-            check(type(data) is dict)
-            return data
+            return data, response.headers.get("Link", "")
+
+
+def get(path, credential):
+    data, _ = request(path, credential)
+    check(type(data) is dict)
+    return data
 
 
 def verify(mapping, credential=None):
@@ -132,7 +145,12 @@ def main():
     mode.add_argument("--current", action="store_true", help="check the public Command Center origin")
     mode.add_argument("--approval", type=Path, help="private operator mapping file")
     parser.add_argument("--store", type=Path, help="existing private catalog directory")
+    parser.add_argument("--sync", action="store_true", help="read issues and milestones")
+    parser.add_argument("--project", type=int, help="approved owner Project number")
+    parser.add_argument("--fields", type=int, nargs="+", help="approved field IDs")
     args = parser.parse_args()
+    check((args.project is None) == (args.fields is None))
+    check(args.project is None or (args.sync and not args.current))
     if args.current:
         check(args.store is None and Path.cwd().resolve() == ROOT)
         project_directory(ROOT)
@@ -145,12 +163,24 @@ def main():
         with warnings.catch_warnings():
             warnings.simplefilter("error", getpass.GetPassWarning)
             credential = getpass.getpass("GitHub read-only credential (hidden): ")
-    print(json.dumps(verify(mapping, credential)))
+    if args.sync:
+        from acc.github_sync import Sync
+        snapshot = Sync(mapping, args.project, tuple(args.fields or ())).read(credential)
+        print(json.dumps(snapshot.summary()))
+    else:
+        print(json.dumps(verify(mapping, credential)))
 
 
-if __name__ == "__main__":
+def run():
     try:
         main()
+    except RateLimit:
+        sys.exit("STOP GitHub rate limit. Wait before retrying.")
     except (OSError, RuntimeError, TypeError, ValueError, KeyError, EOFError, KeyboardInterrupt,
             http.client.HTTPException, sqlite3.Error, subprocess.SubprocessError, getpass.GetPassWarning):
         sys.exit("STOP GitHub mapping unverified. Check identity, approval and access.")
+
+
+if __name__ == "__main__":
+    from acc.github import run
+    run()

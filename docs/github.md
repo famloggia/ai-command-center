@@ -56,3 +56,41 @@ input, invalid permissions and transport failures. Public live verification
 is separate from repository-specific SSH Git access. No public project
 metadata is written to the catalog. No private repository is needed for
 the tests. No background sync is enabled.
+
+## Read-only backlog sync
+
+Run `python3 -m acc.github --current --sync` from the canonical checkout.
+Expect JSON counts of issues, closed issues, labeled issues and milestones.
+A null project count means the board was not requested. No credentials,
+disk cache, automatic retries or GitHub writes are involved in this mode.
+Pull requests are excluded. GitHub issue state and board status are separate.
+
+For an approved registered mapping, add `--sync` to the mapping command.
+Only use existing access authorized for reading issues and milestones.
+To include one approved user-owned Project of that repository owner, also
+supply `--project NUMBER --fields STATUS_ID OTHER_ID` with the actual
+numeric field IDs authorized by the operator. This requires an authenticated
+mapping with Project read access. Do not expand privileges. Organization
+boards are outside this increment. See the [GitHub item API](https://docs.github.com/en/rest/projects/items).
+
+For local consumers, create `Sync(mapping, project=None, fields=())` from
+`acc.github_sync`. Call `read()` or pass the approved credential in memory
+for authenticated mappings. Snapshots index issues and milestones by GitHub
+ID. Each issue includes its number, title, state, labels and milestone ID.
+The fields dictionary maps issue ID to requested field IDs and their
+(name, value) pairs. Include the Status field ID to read its selection.
+Only visible, active issue items matching the repository snapshot are joined.
+Treat all returned content as private, untrusted data. The CLI prints counts only.
+
+Reuse one instance for a 60-second public cache. Every call verifies the mapping.
+Authenticated calls always fetch fresh pages. Use `read(refresh=True)` to
+force reconciliation. Successful reads replace the local view, including
+changes of state and records no longer visible. Duplicate IDs must agree.
+No historical data is modified. Remote edits during a scan can require a
+fresh read. Pages are bounded to 20 items, 4 MiB and 100 pages per collection.
+Invalid links, conflicting records, missing milestones and denied access
+stop the read. No partial result is returned. A failed refresh preserves
+the previous public cache until expiry. On a rate limit, wait for GitHub
+to reset the quota before retrying.
+
+Offline checks run with `python3 -m unittest discover -s tests -p 'test_github*.py'`.
