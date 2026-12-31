@@ -1,6 +1,6 @@
 # AI Command Center
 
-**Status: R0 foundation in development.** Local contract, privacy and delivery checks are available. No production release has been published.
+**Status: R1 development.** The [local project registry](docs/project-registry.md) supports creating, editing, listing, archiving and restoring projects. No production release has been published.
 
 Run `python3 -m scripts.check_release` in a clean checkout. See the [Definition of Done and release checks](docs/definition-of-done.md).
 
