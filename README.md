@@ -47,6 +47,9 @@ Open **Approvazioni demo** in the local portfolio or run
 `python3 -m acc.approvals --demo approvals.html` to try
 [autonomy modes and expiring approvals](docs/approvals.md).
 
+Run `python3 -m acc.control_report controls.html < tests/fixtures/control.json`
+to replay [pause, emergency stop and restart](docs/control.md) on a local counter.
+
 ## Test the automatic relay
 Run `python3 -m scripts.check_costs` for a [read-only subscription check](docs/costs.md).
 

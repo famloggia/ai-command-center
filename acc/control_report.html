@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="it">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Pausa e arresto · AI Command Center</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#163244;background:#f2f6f7;font:15px/1.5 system-ui}
+header{background:#102838;color:white}.wrap{max-width:1080px;margin:auto;padding:0 20px}
+.bar,.line,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.bar{min-height:64px;font-weight:650;font-size:17px}.bar small{color:#a7f3df}
+h1{font-size:clamp(28px,4vw,36px);letter-spacing:-1px;margin:26px 0 0}h2{font-size:20px;margin:0}
+p{margin:6px 0 16px;color:#496174}section{background:white;border:1px solid #dce5ea;border-radius:16px;padding:22px;margin:18px 0}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:20px 0}
+article{border-radius:10px;background:#edf5f5;padding:14px;color:#476275;font-size:13px}
+b{display:block;color:#076c60;font-size:21px}.alert{color:#973823}.tag{padding:5px 12px;border-radius:16px;background:#e4edf3}
+button{font:inherit;font-weight:600;cursor:pointer;background:white;border:1px solid #c6d5dc;border-radius:9px;color:inherit;padding:9px 14px}
+button:disabled{opacity:.5;cursor:default}#next{background:#076c60;color:white}input{width:100%;accent-color:#076c60}
+nav{margin-top:12px}.scroll{overflow:auto;max-height:350px}table{width:100%;border-collapse:collapse;text-align:left;font-size:14px}
+th,td{padding:9px 12px;border-bottom:1px solid #e6edf0}th{position:sticky;top:0;background:#e5edf1}
+tr[aria-current=true]{background:#d7f6ea;font-weight:650}td button{padding:3px 8px}
+@media(max-width:700px){.grid{grid-template-columns:1fr 1fr}.wrap{padding:0 12px}section{padding:14px}}
+</style>
+<header><div class="wrap bar">AI Command Center<small>R6 · Prova locale</small></div></header>
+<main class="wrap">
+<h1>Pausa e arresto di emergenza</h1>
+<p>Rivedi i comandi e le risposte del contatore di prova. Questa pagina non controlla agenti o processi reali.</p>
+<noscript>Per esplorare il registro occorre JavaScript.</noscript>
+<section><div class="line"><h2 id="title"></h2><span id="status" role="status" class="tag"></span></div>
+<div class="grid">
+<article>Stato confermato<b id="effective"></b></article>
+<article>Nuovi incarichi<b id="gate"></b></article>
+<article>Sessione<b id="generation"></b></article>
+<article>Contatore<b id="progress"></b></article>
+</div>
+<p id="detail"></p>
+<input id="position" type="range" min="1" step="1" aria-label="Evento del registro">
+<nav><button id="prev">Indietro</button><span id="page"></span><button id="next">Avanti</button></nav>
+</section>
+<section><h2>Registro dei comandi</h2><p>Seleziona un numero per rivedere il relativo evento.</p>
+<div class="scroll"><table><thead><tr><th>Evento</th><th>Ambito</th><th>Comando</th><th>Esito</th><th>Stato</th></tr></thead>
+<tbody id="rows"></tbody></table></div></section>
+</main>
+<script type="application/json" id="history">__HISTORY__</script>
+<script>
+"use strict";
+const el = id => document.getElementById(id);
+const events = JSON.parse(el("history").textContent);
+const names = {agent:"Agente", project:"Progetto", step:"Avanzamento", pause:"Pausa",
+ resume:"Ripresa", restart:"Riavvio", stop:"Arresto di emergenza",
+ requested:"Richiesta inviata", confirmed:"Conferma ricevuta", held:"Coda bloccata", advanced:"Passo eseguito",
+ approval_required:"Manca l’approvazione", refused:"Rifiutato", timeout:"Tempo scaduto", unconfirmed:"Risposta non valida",
+ busy:"Richiesta in corso", unresolved:"In attesa di verifica",
+ running:"In corso", paused:"In pausa", stopped:"Fermo", unknown:"Sconosciuto"};
+const holds = {running:"nessun blocco", paused:"pausa", stopped:"arresto"};
+const slider = el("position");
+slider.max = events.length;
+let index = 0;
+function show(i) {
+  const row = events[i], last = row.last_confirmed;
+  el("rows").children[index].removeAttribute("aria-current");
+  index = i;
+  el("rows").children[i].setAttribute("aria-current","true");
+  slider.value = i+1;
+  el("title").textContent = names[row.target] + " · " + names[row.action];
+  el("status").textContent = names[row.result];
+  el("effective").textContent = names[row.effective];
+  el("effective").className = ["unknown","stopped"].includes(row.effective) ? "alert" : "";
+  el("gate").textContent = row.dispatch_open ? "Ammessi" : "Bloccati";
+  el("generation").textContent = last.generation;
+  el("progress").textContent = last.progress;
+  el("detail").textContent = "Vincoli confermati · Progetto — " + holds[last.project] +
+    " · Agente — " + holds[last.agent] +
+    (row.result === "requested" ? ". Il comando attende conferma." : "");
+  el("page").textContent = "Evento " + (i+1) + " di " + events.length;
+  el("prev").disabled = i === 0;
+  el("next").disabled = i === events.length-1;
+}
+events.forEach((row,i) => {
+  const tr = el("rows").insertRow(), jump = document.createElement("button");
+  jump.textContent = i+1;
+  jump.onclick = () => show(i);
+  tr.insertCell().append(jump);
+  for (const key of ["target","action","result","effective"]) tr.insertCell().textContent = names[row[key]];
+});
+slider.oninput = () => show(Number(slider.value)-1);
+el("prev").onclick = () => show(index-1);
+el("next").onclick = () => show(index+1);
+show(0);
+</script>
+</html>

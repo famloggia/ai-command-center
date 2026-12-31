@@ -1,0 +1,16 @@
+[
+  {"target":"agent", "action":"step", "owner":false},
+  {"target":"project", "action":"pause", "owner":false},
+  {"target":"agent", "action":"pause", "owner":false},
+  {"target":"project", "action":"resume", "owner":true},
+  {"target":"agent", "action":"step", "owner":false},
+  {"target":"agent", "action":"resume", "owner":true},
+  {"target":"agent", "action":"step", "owner":false},
+  {"target":"project", "action":"stop", "owner":false},
+  {"target":"project", "action":"resume", "owner":true},
+  {"target":"project", "action":"restart", "owner":false},
+  {"target":"project", "action":"restart", "owner":true},
+  {"target":"project", "action":"resume", "owner":true},
+  {"target":"agent", "action":"step", "owner":false},
+  {"target":"agent", "action":"stop", "owner":false}
+]
