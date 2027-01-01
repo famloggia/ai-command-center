@@ -1,0 +1,42 @@
+{
+  "revision": "aa78424e21c54f62a72447c7a6170e32c22fb584",
+  "scope": "DEV-evidence-review",
+  "release_tests": 611,
+  "focused_subset": 52,
+  "prerequisites": [
+    18,
+    24,
+    30,
+    36,
+    42,
+    44
+  ],
+  "records": [
+    "055",
+    "056",
+    "059",
+    "063",
+    "065"
+  ],
+  "prior_pilot": {
+    "iteration": 65,
+    "distinct_runs": 1,
+    "confirmed_tasks": 2,
+    "receipts": 2,
+    "events_per_channel": [
+      6,
+      6
+    ],
+    "measured_fields_per_receipt": [
+      4,
+      4
+    ]
+  },
+  "recovery": "separate-local-drills",
+  "live_interruption_verified": false,
+  "new_pilot_invocations": 0,
+  "limitations_documented": true,
+  "owner_decision": "pending",
+  "state": "VERIFY",
+  "accepted": false
+}
