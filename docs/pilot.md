@@ -307,3 +307,29 @@ Only the fixed marker runs locally. No ChatGPT browser session is controlled.
 The launcher preserves a private per-revision workspace alongside the journal.
 Stop on any uncertainty and review it locally. Never erase records to repeat
 a run. The report exposes coverage only and never accepts #47 automatically.
+
+## Isolated macOS diagnostic (iteration 064)
+
+Use `python3 -m scripts.check_macos --availability` for a non-interactive
+policy check. Success means the Mac offers device-owner authentication.
+It does not verify that anyone saw or answered a prompt.
+
+With the operator present and a separate diagnostic request, run
+`python3 -m scripts.check_macos --authenticate` from an interactive terminal.
+Confirm only the macOS prompt beginning with “Verifica locale ACC-047 su macOS”.
+Never enter a password in the terminal or chat. The diagnostic waits up to
+180 seconds and never retries. It does not import the pilot, contact a model,
+access the consent ledger or produce an authorization that the pilot accepts.
+
+The launcher retains its own 90-second limit. It prints each stage to standard
+error before starting it. The last stage shows where it stopped. A timeout
+during macOS confirmation covers the entire Swift subprocess, including startup.
+A timeout alone cannot establish whether the user saw the dialog. Cancellation
+by the user and by the system have different labels. Unknown failures and
+mismatched responses stop the process without exposing native messages.
+A stop after the single-use record stage requires private review. Never repeat
+the pilot for diagnosis or assume a missing receipt means no work occurred.
+
+Offline checks use `/usr/bin/swiftc -typecheck scripts/pilot_owner.swift` and
+`python3 -m unittest discover -s tests -p test_macos.py -v` plus the existing
+launcher tests. Only the explicit diagnostic command requests authentication.
