@@ -1,0 +1,21 @@
+{
+  "revision": "553b950847a06862d7419e04f8421296a5ebb460",
+  "scope": "personal-use",
+  "licensing": "deferred",
+  "license_added": false,
+  "repository_visibility": "public",
+  "release_approved": false,
+  "tag_created": false,
+  "release_published": false,
+  "new_pilot_invocations": 0,
+  "release_tests": 611,
+  "source_demo_check": "pass",
+  "archive_sha256": "2c10022b80b971670b1f5f14a8e594349cc098725e5ddc1c8fb23e239444c2f7",
+  "archive_matches_iteration_067": true,
+  "archive_entries": 45,
+  "locked_files": 43,
+  "archive_privacy_findings": 0,
+  "third_party_packages": 0,
+  "accepted": false,
+  "open_issue": 48
+}

@@ -7,6 +7,22 @@ subscription or network download is needed. The installer targets a
 private directory owned by the current user. Use a location outside
 repositories and cloud sync. No global command or service is registered.
 
+## Personal use from source
+
+From the repository root on a trusted host, run the first command for an
+offline startup check. It uses synthetic data in memory and exits without
+starting a server. The optional second command opens the same demo on
+loopback. Open the printed local address and stop with Ctrl+C.
+
+    python3 -B -m acc.portfolio --demo --check
+    python3 -B -m acc.portfolio --demo --port 0
+
+Keep `--demo` for this path. Without it, a check can access a real catalog.
+The source file `distribution/run.py` expects the installed layout with
+`contracts` and `acc` next to it. Use the module above in a checkout and
+the installed launcher below only after installation. No account, inference
+or release is needed. Keep any local builds outside tracked files.
+
 ## Build and install
 
 From the reviewed checkout, choose an unused output name. Retain the kit

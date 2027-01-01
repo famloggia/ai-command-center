@@ -2,7 +2,8 @@
 
 Draft for [ACC-048](https://github.com/famloggia/ai-command-center/issues/48).
 [Reviewed DEV baseline](https://github.com/famloggia/ai-command-center/commit/f820e9b657c24ca30d492bcbbdb500b1da0493a0).
-No version, license, tag, publication or deployment has been approved.
+The owner chose [personal use without a license for now](docs/iteration-068.md).
+No version, tag, publication or deployment has been approved.
 
 ## Local portfolio kit
 
