@@ -88,7 +88,7 @@ def phase(history, grant, seq):
     return row[0]
 
 
-def resume_reviewed(root, check, decide, fresh, prefix):
+def dispatch_reviewed(root, check, decide, fresh, dispatch):
     project = A.session.project_id
     with journal(root, readonly=True) as history:
         original = resume(history, A.session)
@@ -113,7 +113,12 @@ def resume_reviewed(root, check, decide, fresh, prefix):
     with journal(root) as history:
         require(phase(history, A, 1) == "retired" and phase(history, B, 2) == "confirmed")
         require(resume(history, A.session) == original and resume(history, B.session) == other)
-        deliver(connect(history, fresh, check), fresh)
+        dispatch(connect(history, fresh, check), fresh)
+    return original, other
+
+
+def resume_reviewed(root, check, decide, fresh, prefix):
+    original, other = dispatch_reviewed(root, check, decide, fresh, deliver)
     with journal(root, readonly=True) as history:
         require([phase(history, grant, seq) for seq, grant in enumerate((A, B, fresh), 1)]
                 == ["retired", "confirmed", "confirmed"])
@@ -141,30 +146,35 @@ def prompt(expected):
     return input()
 
 
+def prepare(root, check):
+    with journal(root) as history:
+        lose_ack(connect(history, A, check))
+    fresh = replace(A, task_id="task_new", correlation_id="corr_new")
+    project = A.session.project_id
+    with journal(root) as history:
+        require(history.pending(project) == (1, "result"))
+        for grant in (A, fresh):
+            must_deny(lambda: connect(history, grant, check))
+        deliver(connect(history, B, check), B)
+    with journal(root, readonly=True) as history:
+        require(history.pending(project) == (1, "result"))
+        require(history.db.execute("SELECT phase FROM markers ORDER BY seq").fetchall()
+                == [("result",), ("confirmed",)])
+        prefix = [("orchestrator", "run_marker"), ("start", "marker"),
+                  ("stdout", "acc-ready"), ("end", "0"), ("developer", "marker_finished")]
+        for grant, last in ((A, ("error", "disconnected")), (B, ("orchestrator", "acknowledged"))):
+            rows = resume(history, grant.session)
+            require([(row["kind"], row["detail"]) for row in rows] == prefix + [last])
+    check()
+    return fresh, prefix
+
+
 def run(check, decide=None):
     plans = [plan(A.session.project_id, False), plan(B.session.project_id, True)]
     check_backlog()
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
-        with journal(root) as history:
-            lose_ack(connect(history, A, check))
-        fresh = replace(A, task_id="task_new", correlation_id="corr_new")
-        project = A.session.project_id
-        with journal(root) as history:
-            require(history.pending(project) == (1, "result"))
-            for grant in (A, fresh):
-                must_deny(lambda: connect(history, grant, check))
-            deliver(connect(history, B, check), B)
-        with journal(root, readonly=True) as history:
-            require(history.pending(project) == (1, "result"))
-            require(history.db.execute("SELECT phase FROM markers ORDER BY seq").fetchall()
-                    == [("result",), ("confirmed",)])
-            prefix = [("orchestrator", "run_marker"), ("start", "marker"),
-                      ("stdout", "acc-ready"), ("end", "0"), ("developer", "marker_finished")]
-            for grant, last in ((A, ("error", "disconnected")), (B, ("orchestrator", "acknowledged"))):
-                rows = resume(history, grant.session)
-                require([(row["kind"], row["detail"]) for row in rows] == prefix + [last])
-        check()
+        fresh, prefix = prepare(root, check)
         review = None
         if decide is not None:
             review = resume_reviewed(root, check, decide, fresh, prefix)

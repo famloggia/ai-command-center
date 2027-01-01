@@ -1,0 +1,12 @@
+{
+  "scope": "temporary-local",
+  "process_restart": true,
+  "original": "retired-unconfirmed",
+  "interrupted": "result-review-required",
+  "other": "confirmed",
+  "prior_streams_unchanged": true,
+  "replay_blocked": true,
+  "replacement_blocked": true,
+  "automatic_retries": 0,
+  "accepted": false
+}

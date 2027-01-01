@@ -100,3 +100,37 @@ This demonstrates resuming the project with new work. It cannot determine
 whether an interrupted external operation took effect or resume arbitrary
 work from a checkpoint. Do not retry on STOP. The two decisions are part
 of the disposable exercise and grant no permission for real operations.
+
+## Second interruption and process restart (iteration 055)
+
+Run `python3 -m unittest discover -s tests -p test_restart.py` offline.
+The tests substitute marker execution and session checks. The exit and
+the subsequent Python process are real. Corruption tests modify only
+new temporary fixtures.
+
+Run `python3 -m scripts.check_restart` once from a trusted interactive
+checkout for the integrated drill. It uses the same GitHub read and
+backlog baseline as the disconnect drill. Each stage has a 240-second
+limit. There are no model requests, additional developers or user data
+inputs. The supervisor owns a temporary journal across both processes.
+
+1. The first process runs the two-project scenario. After inspecting the
+   synthetic outcome, follow the two prompts described above to retire
+   Aurora's original result and authorize a distinct new marker. Declining
+   either decision stops the drill.
+2. The new marker completes locally. At the point where it needs the
+   acknowledgment, the relay exits abruptly with code 73. The supervisor
+   requires this exact exit before launching recovery.
+3. A fresh interpreter reacquires the developer lock and verifies the
+   current session. It reads the journal in a read-only transaction,
+   checks SQLite integrity, checks the three ticket states and verifies
+   the five events after Aurora's original cursor. The supervisor compares
+   both earlier streams with their pre-interruption fingerprint in memory.
+4. Expect the first Aurora ticket to stay retired, Beacon confirmed and
+   the new Aurora result pending review. Replays and a replacement must
+   be ineligible. No marker is executed by recovery. On STOP do not retry.
+
+This test covers abrupt relay exit after a committed local result. It
+does not simulate a machine power loss, a crash during an external write
+or an independent review. An unresolved real ticket still needs operator
+review. See the [recorded result](evidence/055.json).
