@@ -11,7 +11,7 @@ from acc.current_session import ROOT, bound, require
 from acc.journal import journal
 from acc.subscription import endpoint
 from scripts import check_preflight as pilot
-from scripts import pilot_consent
+from scripts import pilot_consent, check_macos
 
 
 def _main_revision(head):
@@ -24,30 +24,42 @@ def _main_revision(head):
 
 
 def _confirm(reason):
-    # Only the OS authentication dialog handles the local owner's credentials.
-    result = subprocess.run(
-        ["/usr/bin/swift", str(ROOT / "scripts" / "pilot_owner.swift"), reason],
-        cwd=ROOT, env={"PATH": "/usr/bin:/bin"}, stdin=subprocess.DEVNULL,
-        stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=90, check=True)
-    require(result.stdout == reason.encode())
+    try:
+        check_macos.check_native(reason)
+    except (OSError, RuntimeError, subprocess.SubprocessError, KeyboardInterrupt) as exc:
+        print("STOP macOS " + check_macos.failure(exc), file=sys.stderr, flush=True)
+        raise
 
 
-def _launch(head):
+def _stage(name):
+    print("ACC-047 " + name, file=sys.stderr, flush=True)
+
+
+def _launch(head, progress=_stage):
+    progress("developer-binding")
     with bound() as check:
+        progress("main-revision")
         _main_revision(head)
+        progress("preflight")
         plan = pilot.inspect(check)
         require(plan["revision"] == head)
         reason = pilot_consent.live_reason(head)
+        progress("macOS-confirmation (90s)")
         _confirm(reason)
+        progress("post-confirmation-checks")
         _main_revision(head)
         check()
         # Claim under the developer lock and commit before creating a workspace.
+        progress("single-use-record")
         with journal() as history:
             pilot_consent.claim_live(history, head, reason)
+            progress("private-workspace")
             location = history.db.execute("PRAGMA database_list").fetchone()[2]
             workspace = Path(location).parent / ("pilot-" + head)
             workspace.mkdir(mode=0o700, exist_ok=False)
+        progress("project-exchange")
         coverage = pilot._exchange(check, head, workspace, endpoint)
+        progress("verified-receipts")
         return dict(scope="subscription-pilot", revision=head, github=plan["github"],
                     projects=plan["projects"], plans=plan["plans"], coverage=coverage,
                     receipt_count=len(coverage), retries=0, accepted=False)
