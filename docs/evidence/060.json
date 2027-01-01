@@ -1,0 +1,28 @@
+{
+  "revision": "d53435309c015c35635c0f5ddb42ded14c6d3cca",
+  "github": "read-only",
+  "developer_limit": 1,
+  "plans": [
+    {
+      "developers": 1,
+      "waves": 1,
+      "provisional": true
+    },
+    {
+      "developers": 1,
+      "waves": 1,
+      "provisional": true
+    }
+  ],
+  "projects": [
+    "Aurora",
+    "Beacon"
+  ],
+  "turns_per_project": 2,
+  "max_turns": 4,
+  "retries": 0,
+  "paid_fallback": false,
+  "live_enabled": false,
+  "model_turns_started": 0,
+  "accepted": false
+}
