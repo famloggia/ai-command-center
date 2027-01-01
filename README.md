@@ -17,6 +17,12 @@ Public product backlog for a modular, local-first platform for human–AI engine
 Live team operation and independent QA remain tracked under
 [#90](https://github.com/famloggia/ai-command-center/issues/90).
 
+## Install the local portfolio
+
+Follow the [offline install and uninstall guide](docs/distribution.md).
+Run `python3 -I -S -B scripts/check_install.py` for an isolated rehearsal
+with a temporary catalog and no third-party packages.
+
 ## Compare offline providers
 
 Run `python3 -m acc.provider_sdk < tests/fixtures/provider_sdk.json` for the

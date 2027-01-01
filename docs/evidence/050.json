@@ -1,0 +1,10 @@
+{
+    "archive_sha256": "18734567bac81ad58af8c33bd619491083ea0eb92f70a6d3eec9f60a5a6365d6",
+    "build_compared": true,
+    "catalog_preserved": true,
+    "environment": "isolated-python",
+    "fresh_os": false,
+    "loopback_routes": 8,
+    "reinstall": "pass",
+    "third_party_packages": 0
+}
