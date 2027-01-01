@@ -1,0 +1,29 @@
+{
+  "scope": "synthetic-local",
+  "plans": [
+    {
+      "developers": 1,
+      "waves": 3
+    },
+    {
+      "developers": 1,
+      "waves": 4
+    }
+  ],
+  "github": "read-only",
+  "first": "retired-unconfirmed",
+  "second": "confirmed",
+  "replay_blocked": true,
+  "replacement_blocked": true,
+  "measured_tokens": null,
+  "independent_handoff": false,
+  "accepted": false,
+  "review": {
+    "original": "retired-unconfirmed",
+    "next_task": "confirmed",
+    "prior_events_preserved": true,
+    "other_project_unchanged": true,
+    "stale_review_blocked": true,
+    "partial_reuse_blocked": true
+  }
+}
