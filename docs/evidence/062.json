@@ -1,0 +1,15 @@
+{
+  "revision": "c2c90405c674a98293c3e5823fe977a1cc6ebf9b",
+  "scope": "offline-temporary",
+  "suite_passes": {
+    "live_gate": 1,
+    "pilot_consent": 5,
+    "preflight": 1
+  },
+  "swift_typecheck": true,
+  "authentication": "simulated",
+  "subscription_transport": "in-memory",
+  "live_grant_issued": false,
+  "real_turns": 0,
+  "accepted": false
+}

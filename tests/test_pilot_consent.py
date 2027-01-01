@@ -13,12 +13,16 @@ HEAD = "a" * 40
 DECISION = f"rehearse {HEAD} Aurora Beacon one-developer two-turns-each included-only no-retry"
 
 
-def claim(home, barrier):
+def claim(home, barrier, owner_scope):
     with patch.object(consent, "journal", lambda: journal(home)):
         if barrier is not None:
             barrier.wait(timeout=15)
         try:
-            consent.consume(HEAD, DECISION)
+            if owner_scope:
+                with journal(home) as history:
+                    consent.claim_live(history, HEAD, consent.live_reason(HEAD))
+            else:
+                consent.consume(HEAD, DECISION)
         except PermissionError:
             os._exit(23)
         # Simulate an abrupt exit immediately after the commit and before dispatch.
@@ -34,10 +38,10 @@ class ConsentTests(unittest.TestCase):
         ledger.start()
         self.addCleanup(ledger.stop)
 
-    def start_claims(self, count):
+    def start_claims(self, count, owner_scope=False):
         context = multiprocessing.get_context("spawn")
         barrier = context.Barrier(count) if count > 1 else None
-        children = [context.Process(target=claim, args=(self.home, barrier)) for _ in range(count)]
+        children = [context.Process(target=claim, args=(self.home, barrier, owner_scope)) for _ in range(count)]
         try:
             for child in children:
                 child.start()
@@ -106,3 +110,9 @@ class ConsentTests(unittest.TestCase):
         self.assertRaises(RuntimeError, consent.consume, HEAD, DECISION)
         with journal(self.home, readonly=True) as history:
             self.assertEqual(history.db.execute("SELECT spent FROM pilot_consent_v1").fetchone(), (0,))
+
+    def test_owner_scope_race_and_restart_leave_rehearsal_unused(self):
+        consent.register(HEAD, DECISION)
+        self.assertEqual(self.start_claims(2, owner_scope=True), [0, 23])
+        self.assertEqual(self.start_claims(1, owner_scope=True), [23])
+        consent.consume(HEAD, DECISION)
