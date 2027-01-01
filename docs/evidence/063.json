@@ -1,0 +1,20 @@
+{
+  "revision": "4b04e32fe0d3761fa0849d0865689bd6e92809e7",
+  "scope": "subscription-pilot",
+  "projects": ["Aurora", "Beacon"],
+  "developer_limit": 1,
+  "turn_limit": 4,
+  "invocations": 1,
+  "retries": 0,
+  "exit_code": 1,
+  "result": "stopped-before-dispatch",
+  "cause": "undetermined",
+  "spent_record_before": false,
+  "spent_record_after": false,
+  "workspace_before": false,
+  "workspace_after": false,
+  "report_bytes": 0,
+  "model_turns_started": 0,
+  "measured_tokens": null,
+  "accepted": false
+}
