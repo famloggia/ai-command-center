@@ -1,0 +1,58 @@
+{
+  "scope": "subscription-pilot",
+  "revision": "b5b268ba52be7c59f5cd216a6b43e1ec8cd10d4f",
+  "github": "read-only",
+  "projects": [
+    "Aurora",
+    "Beacon"
+  ],
+  "plans": [
+    {
+      "developers": 1,
+      "waves": 1,
+      "provisional": true
+    },
+    {
+      "developers": 1,
+      "waves": 1,
+      "provisional": true
+    }
+  ],
+  "coverage": [
+    {
+      "turns": 2,
+      "events": 6,
+      "confirmed": true,
+      "measured_fields": [
+        "inputTokens",
+        "outputTokens",
+        "cachedInputTokens",
+        "cacheWriteInputTokens"
+      ]
+    },
+    {
+      "turns": 2,
+      "events": 6,
+      "confirmed": true,
+      "measured_fields": [
+        "inputTokens",
+        "outputTokens",
+        "cachedInputTokens",
+        "cacheWriteInputTokens"
+      ]
+    }
+  ],
+  "receipt_count": 2,
+  "retries": 0,
+  "accepted": false,
+  "invocations": 1,
+  "exit_code": 0,
+  "developer_limit": 1,
+  "turn_limit": 4,
+  "spent_record_before": false,
+  "spent_record_after": true,
+  "workspace_before": false,
+  "workspace_after": true,
+  "paid_fallback": false,
+  "live_fault_injected": false
+}

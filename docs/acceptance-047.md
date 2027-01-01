@@ -1,11 +1,18 @@
 # ACC-047 acceptance review · 2027-01-01
 
 **Keep [#47](https://github.com/famloggia/ai-command-center/issues/47) open in VERIFY.**
-The local drills show how two projects behave during recovery. The live
-subscription exchange proves a handoff and token measurement for one
-demo. No evidence connects those observations in a representative
-multi-project pilot. The record below covers the documentation criterion.
-Owner acceptance is pending. No acceptance criterion was changed.
+The [065 pilot](iteration-065.md) now connects both sequential handoffs,
+provisional sizing, owner confirmation, ordered histories, task receipts
+and read-only sync in one run. Each fixed marker used two included turns.
+The live run verified histories after reopening. Interruption recovery
+remains supported by separate [local drills](iteration-059.md) only.
+Review that boundary with the owner before acceptance. No further turn
+is authorized. The documentation criterion is covered.
+
+## Historical assessment at iteration 057
+
+The following matrix and options describe the earlier baseline. See
+[065 evidence](evidence/065.json) for the subsequent live results.
 
 Baseline [main 3821cd2](https://github.com/famloggia/ai-command-center/commit/3821cd2888d88f3073a337653f00225d0c41c90b).
 All six listed dependencies were closed as completed and their accepted
