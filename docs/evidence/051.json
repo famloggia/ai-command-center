@@ -1,0 +1,34 @@
+{
+  "scope": "local-markers",
+  "plans": [
+    {
+      "developers": 1,
+      "waves": 3
+    },
+    {
+      "developers": 1,
+      "waves": 4
+    }
+  ],
+  "verified_events": [
+    6,
+    6
+  ],
+  "runner": {
+    "cpu_percent": 0.2,
+    "rss_bytes": 20299776
+  },
+  "simulated_recovery": [
+    "hold",
+    "hold",
+    "retry",
+    "duplicate",
+    "stale",
+    "manual",
+    "manual"
+  ],
+  "simulated_sync": "restart-from-first-page",
+  "measured_tokens": null,
+  "independent_agent_handoff": false,
+  "accepted": false
+}
