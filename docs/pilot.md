@@ -74,3 +74,29 @@ the pending record and seek manual review. Never infer acknowledgment
 from exit zero. Do not retry on STOP. The drill uses no persistent user
 journal, external agent or real project content. Prior #77 measurements
 belong to a separate exchange and cannot be assigned to these commands.
+
+## Resume after explicit review (iteration 054)
+
+Run `python3 -m scripts.check_disconnect --resume` in an interactive
+terminal for the same two-project rehearsal. It uses a fresh temporary
+journal, the current developer lock and the read-only backlog check above.
+It never opens the persistent user journal. The no-argument command still
+stops at the pending result. The offline test command above now runs 13 cases.
+
+1. Check that Aurora's original marker finished with exit zero, its
+   acknowledgment was lost and Beacon confirmed. Type the displayed
+   retirement phrase only to record the synthetic result as retired and
+   unconfirmed. The script rechecks the developer before changing state.
+2. After reopening, the drill rejects a second retirement, the old ticket
+   and reuse of either identifier. A separate prompt authorizes one new
+   local marker with a different task and correlation. Press Enter to stop
+   at either decision. Piped input is rejected.
+3. Before dispatch the drill rechecks the developer, ticket states and
+   prior logs. It then reopens read-only to compare both histories,
+   read the new events after the old cursor and verify all tickets are
+   single-use. See the [recorded result](evidence/054.json).
+
+This demonstrates resuming the project with new work. It cannot determine
+whether an interrupted external operation took effect or resume arbitrary
+work from a checkpoint. Do not retry on STOP. The two decisions are part
+of the disposable exercise and grant no permission for real operations.
