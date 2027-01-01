@@ -65,3 +65,30 @@ The dashboard check verifies daily and window aggregates independently.
 Keep raw identifiers and counts private. The offline checks in
 `python3 -m unittest discover -s tests -p test_receipt_check.py`
 use only temporary fixtures and cannot prove provider delivery.
+
+## Task attribution for ACC-047
+
+The automatic demo binds its fresh thread before sending the first request.
+For project routes, trusted code calls `acc.automatic.run_project` under the
+developer lock with a fresh endpoint per task, a validated grant, the binding
+check and a shared run identifier such as `run_fixture`. Keep that identifier
+and each grant private for readback. The command line still permits only the
+demo. No live pilot is authorized by this change.
+
+The private journal stores digests in task_usage_v1. Each thread belongs to
+one run, project, issue, task, correlation and session/agent channel.
+The reservation survives a failure. Only a confirmed marker with a matching
+acknowledgment can acquire a new receipt. An interruption between confirmation
+and storage leaves usage unknown. Never retry for accounting.
+
+On a reopened read-only journal, `acc.usage.task_usage(history, grant, run_id)`
+returns four counters or None when no exact detail exists. A receipt with
+missing fields retains those fields as None. Old receipts remain in aggregates
+without inferred task links. Manual compaction of eligible demo detail leaves
+the digest reservation for replay protection and removes per-task counters
+from lookup. No automatic cleanup runs.
+
+Run `python3 -m unittest discover -s tests -p test_task_usage.py -v`.
+Aurora and Beacon deliberately reuse the same task and correlation aliases.
+Temporary journals, synthetic answers, a simulated marker and fixture counts
+exercise the project routes offline. They cannot establish live usage.

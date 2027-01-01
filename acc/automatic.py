@@ -11,27 +11,52 @@ from acc.permissions import MarkerPermissions
 from acc.relay import exchange
 from acc.receipt_check import compare
 from acc.subscription import endpoint
-from acc.usage import record
+from acc.sessions import connect
+from acc.usage import FIELDS, bind, counts, record, task_usage
 
 
 def run(client, recheck, report, history):
     grant = replace(DEMO, task_id="task_" + secrets.token_hex(6),
                     correlation_id="corr_" + secrets.token_hex(12))
+    permissions = MarkerPermissions([(grant, recheck)])
+
+    def deliver(read, emit):
+        exchange(grant, recheck, permissions, history, read, emit)
+
+    return _run(client, report, history, grant, "run_" + secrets.token_hex(12), deliver)
+
+
+def run_project(client, recheck, report, history, grant, run_id):
+    """Trusted setup supplies the ticket and run. No CLI or prompt routing."""
+    deliver = connect(history, grant, recheck)
+    return _run(client, report, history, grant, run_id, deliver)
+
+
+def _run(client, report, history, grant, run_id, deliver):
+    thread = client.thread
     responses = []
 
     def send(prompt):
+        if not responses:
+            bind(history, grant, run_id, thread)
+        if client.thread != thread:
+            raise PermissionError("thread changed")
         if responses:
             report("Marker exit 0 verified. Requesting receipt.")
         else:
             report("Requesting synthetic order.")
         responses.append(client.ask(prompt))
+        if client.thread != thread:
+            raise PermissionError("thread changed")
 
-    exchange(grant, recheck, MarkerPermissions([(grant, recheck)]), history,
-             lambda: responses[-1], send)
-    if not record(history, grant.session, client.thread, client.usage):
+    deliver(lambda: responses[-1], send)
+    if not record(history, grant.session, thread, client.usage, grant=grant, run_id=run_id):
         raise ValueError("expected a fresh receipt")
-    report(compare(history, grant.session, client.thread, client.usage))
+    if task_usage(history, grant, run_id) != dict(zip(FIELDS, counts(client.usage))):
+        raise ValueError("task receipt mismatch")
+    report(compare(history, grant.session, thread, client.usage))
     report("PASS matched order, command result and receipt")
+    return grant
 
 
 def main():
