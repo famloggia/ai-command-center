@@ -18,7 +18,9 @@ for verification and uninstall. Commands assume one shell session.
     python3 -I -S -B distribution/build.py "$kit"
     python3 -I -S -B -c 'from pathlib import Path; import hashlib,sys; print(hashlib.sha256(Path(sys.argv[1]).read_bytes()).hexdigest())' "$kit"
 
-For the iteration 050 build compare with the [reviewed evidence](evidence/050.json).
+Compare only with evidence for the exact revision. The [067 local digest](evidence/067.json)
+covers main f820e9b. The [050 digest](evidence/050.json) and hosted 052
+result predate the change to usage accounting. Neither verifies the new kit.
 Trust the source before executing a Python archive. Internal checks detect
 changes to the payload but cannot authenticate the installer itself.
 

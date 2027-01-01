@@ -1,0 +1,32 @@
+{
+  "revision": "f820e9b657c24ca30d492bcbbdb500b1da0493a0",
+  "scope": "DEV",
+  "accepted_issue": 47,
+  "open_issue": 48,
+  "release_tests": 611,
+  "focused_subset": {
+    "hardening": 18,
+    "isolation": 9,
+    "privacy": 7,
+    "distribution": 14,
+    "resilience": 11,
+    "recovery": 16,
+    "retention": 12
+  },
+  "archive_sha256": "2c10022b80b971670b1f5f14a8e594349cc098725e5ddc1c8fb23e239444c2f7",
+  "archive_entries": 45,
+  "locked_files": 43,
+  "archive_privacy_findings": 0,
+  "third_party_packages": 0,
+  "environment": "isolated-python",
+  "build_compared": true,
+  "fresh_os": false,
+  "loopback_routes": 8,
+  "catalog_preserved": true,
+  "reinstall": "pass",
+  "license_decision": null,
+  "release_approved": false,
+  "tag_created": false,
+  "release_published": false,
+  "new_pilot_invocations": 0
+}
