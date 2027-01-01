@@ -46,3 +46,31 @@ handoff, logs, measured usage, sync and recovery. Require prior owner
 authorization for any additional agents (#90). Match real usage receipts
 to the assignment (#77). Never substitute estimates or missing values
 for measured consumption. A local pass cannot authorize a release.
+
+## Lost acknowledgment across two projects (iteration 053)
+
+Run `python3 -m unittest discover -s tests -p test_disconnect.py` for six
+offline cases. They substitute GitHub and marker execution. They still
+use real local sockets and reopen disposable SQLite history.
+
+For the integrated drill run `python3 -m scripts.check_disconnect` once
+from the trusted checkout with the existing developer idle. This uses the
+standard session lock, two fixed local commands, no model turns and one
+read-only public GitHub sync. It checks the iteration baseline before
+dispatch (#46 and #77 closed, #47 open). A changed baseline stops the
+drill. Never reopen an issue to reproduce this historical check.
+
+1. Size both fixture plans for one developer. Aurora's synthetic peer
+   receives the successful marker result and shuts down its sending side
+   before acknowledgment.
+2. Reopen the private temporary journal. Require a pending result, reject
+   both the original ticket and a replacement without executing either.
+3. Deliver Beacon normally. Reopen read-only and verify both six-event
+   histories. Aurora must end disconnected, Beacon acknowledged.
+
+[Recorded outcome](evidence/053.json) covers a local transport failure.
+The interrupted result remains unconfirmed. In real operation preserve
+the pending record and seek manual review. Never infer acknowledgment
+from exit zero. Do not retry on STOP. The drill uses no persistent user
+journal, external agent or real project content. Prior #77 measurements
+belong to a separate exchange and cannot be assigned to these commands.

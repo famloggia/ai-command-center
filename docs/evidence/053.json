@@ -1,0 +1,21 @@
+{
+  "scope": "synthetic-local",
+  "plans": [
+    {
+      "developers": 1,
+      "waves": 3
+    },
+    {
+      "developers": 1,
+      "waves": 4
+    }
+  ],
+  "github": "read-only",
+  "first": "unconfirmed-review-required",
+  "second": "confirmed",
+  "replay_blocked": true,
+  "replacement_blocked": true,
+  "measured_tokens": null,
+  "independent_handoff": false,
+  "accepted": false
+}
