@@ -72,6 +72,7 @@ def pilot(root, check):
             except PermissionError:
                 continue
             raise RuntimeError("replay accepted")
+        return [len(left), len(right)]
 
 
 if __name__ == "__main__":

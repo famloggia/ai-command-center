@@ -20,6 +20,7 @@ Live team operation and independent QA remain tracked under
 ## Install the local portfolio
 
 Follow the [offline install and uninstall guide](docs/distribution.md).
+See the [two-project pilot and acceptance limits](docs/pilot.md).
 Run `python3 -I -S -B scripts/check_install.py` for an isolated rehearsal
 with a temporary catalog and no third-party packages.
 
