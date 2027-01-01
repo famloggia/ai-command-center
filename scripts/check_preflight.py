@@ -13,6 +13,7 @@ from acc.automatic import run_project
 from acc.collector import resume
 from acc.current_session import ROOT, bound, require
 from acc.journal import journal
+from acc.subscription import endpoint
 from acc.usage import FIELDS, summary, task_usage
 from scripts import pilot_consent
 from scripts.check_disconnect import check_backlog, phase
@@ -64,10 +65,19 @@ def verify(root, grant, run_id, number, expected):
 
 def rehearse(check, approval, workspace, open_fixture):
     """Test seam only. Trusted test code supplies the decision and transport."""
+    if open_fixture is endpoint:
+        raise PermissionError("fixture transport required")
     plan = inspect(check)
     head = plan["revision"]
     # Commit outside the disposable workspace before any endpoint can open.
     pilot_consent.consume(head, approval)
+    coverage = _exchange(check, head, workspace, open_fixture)
+    return dict(scope="offline-fixture", projects=len(coverage), receipts=len(coverage),
+                measured_tokens=None, accepted=False)
+
+
+def _exchange(check, head, workspace, open_client):
+    """Internal shared route. Call only after consuming the appropriate decision."""
     root = workspace / "pilot"
     root.mkdir(mode=0o700, exist_ok=False)
     run_id = "run_" + secrets.token_hex(12)
@@ -85,7 +95,7 @@ def rehearse(check, approval, workspace, open_fixture):
         grant = replace(template, issue_id="issue_47", task_id="task_" + secrets.token_hex(6),
                         correlation_id="corr_" + secrets.token_hex(12))
         authorize()
-        with journal(root) as history, open_fixture(authorize) as client:
+        with journal(root) as history, open_client(authorize) as client:
             require(client.calls == 0 and not client.failed and client.thread not in threads
                     and client.thread != os.getenv("CODEX_THREAD_ID"))
             threads.add(client.thread)
@@ -97,8 +107,9 @@ def rehearse(check, approval, workspace, open_fixture):
     authorize()
     for number, (grant, expected, rows) in enumerate(completed, 1):
         require(verify(root, grant, run_id, number, expected) == rows)
-    return dict(scope="offline-fixture", projects=len(completed), receipts=len(completed),
-                measured_tokens=None, accepted=False)
+    return [dict(turns=2, events=len(rows), confirmed=True,
+                 measured_fields=[key for key in FIELDS if expected[key] is not None])
+            for _, expected, rows in completed]
 
 
 def main():

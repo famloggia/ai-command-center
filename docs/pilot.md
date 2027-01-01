@@ -255,7 +255,7 @@ Only the caller that changes one unused row can proceed.
   journal to retry. A lost or ambiguous commit requires review.
 - This guarantee assumes the same intact private journal. It does not cover
   another machine, another OS user, tampering or restoration of old backups.
-  There is no live grant, live command or automatic renewal.
+  Rehearsal decisions have no live authority or automatic renewal.
 
 Run these from the repository root with Python 3.9+.
 
@@ -266,3 +266,44 @@ Both suites use temporary journals. Two synchronized local processes compete
 for one decision. Exactly one commits and the other is denied. An abrupt
 process exit after commit is followed by a fresh process that must be denied.
 No child process opens a conversation or acts as a developer.
+
+## Owner gate for the two-project pilot (iteration 062)
+
+No live execution was authorized or performed in this iteration. The existing
+preflight remains read-only. For offline verification use only these checks.
+
+    /usr/bin/swiftc -typecheck scripts/pilot_owner.swift
+    python3 -m unittest discover -s tests -p test_live_gate.py -v
+    python3 -m unittest discover -s tests -p test_pilot_consent.py -v
+    python3 -m unittest discover -s tests -p test_preflight.py -v
+
+The [separate launcher](../scripts/live_pilot.py) requires a future explicit
+owner decision. Only after that decision, fetch main, compare its full SHA
+with the reviewed revision and use the live module with its explicit live
+flag and that SHA in an interactive terminal. A merge alone grants nothing.
+The launcher checks clean main against the local tracking ref, the developer
+lock, identity, included eligibility and GitHub baseline.
+
+The [macOS helper](../scripts/pilot_owner.swift) requires Swift and fresh
+device-owner authentication for the displayed scope. The operator must be
+the authorized project owner using their own Mac account. macOS authenticates
+the local user. It cannot verify GitHub ownership or permission given in chat.
+Never enter a password in the terminal or provide one to the agent. Cancel
+any unexpected request. The helper receives only the scope and returns it
+on success. Denial, timeout or mismatched output stops the launcher.
+
+After confirmation the launcher checks main and the developer again, then
+atomically inserts a spent record for that revision in a separate live
+namespace. A rehearsal record cannot satisfy this check. There is no
+reusable pending live permit. The intact local journal limits use to once
+per revision, including after failure. The same local trust and backup
+limitations as in 061 apply. No protection against modified trusted code
+or an attacker controlling the Mac is claimed.
+
+The fixed route uses Aurora then Beacon, one developer, two ephemeral
+conversations and at most four included turns in total. It can reduce the
+remaining allowance. No purchases, credit fallback or automatic retries.
+Only the fixed marker runs locally. No ChatGPT browser session is controlled.
+The launcher preserves a private per-revision workspace alongside the journal.
+Stop on any uncertainty and review it locally. Never erase records to repeat
+a run. The report exposes coverage only and never accepts #47 automatically.
