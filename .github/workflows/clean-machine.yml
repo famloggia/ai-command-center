@@ -1,0 +1,30 @@
+name: ACC-046 clean machine
+on:
+  push:
+    branches: [acc-052/verification]
+    paths: [.github/workflows/clean-machine.yml]
+permissions: {}
+jobs:
+  portable:
+    if: github.repository == 'famloggia/ai-command-center' && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Build pinned public main and exercise standalone installer
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          revision=1845d772b83b2f3f189cd1d2c5a9df4183d00d9d
+          digest=18734567bac81ad58af8c33bd619491083ea0eb92f70a6d3eec9f60a5a6365d6
+          git init -q source
+          git -C source fetch --quiet --depth=1 https://github.com/famloggia/ai-command-center.git "$revision"
+          test "$(git -C source rev-parse FETCH_HEAD)" = "$revision"
+          git -C source checkout -q --detach FETCH_HEAD
+          kit=$(mktemp -d)
+          python3 -I -S -B source/distribution/build.py "$kit/acc.pyz"
+          cp source/scripts/check_install.py "$kit/"
+          cd "$kit"
+          printf '%s  acc.pyz\n' "$digest" | sha256sum --check
+          python3 -I -S -B -c 'import platform, sqlite3; print(platform.machine(), platform.python_version(), sqlite3.sqlite_version)'
+          python3 -I -S -B check_install.py acc.pyz "$digest"

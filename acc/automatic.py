@@ -9,6 +9,7 @@ from acc.current_session import bound
 from acc.journal import journal
 from acc.permissions import MarkerPermissions
 from acc.relay import exchange
+from acc.receipt_check import compare
 from acc.subscription import endpoint
 from acc.usage import record
 
@@ -27,7 +28,9 @@ def run(client, recheck, report, history):
 
     exchange(grant, recheck, MarkerPermissions([(grant, recheck)]), history,
              lambda: responses[-1], send)
-    record(history, grant.session, client.thread, client.usage)
+    if not record(history, grant.session, client.thread, client.usage):
+        raise ValueError("expected a fresh receipt")
+    report(compare(history, grant.session, client.thread, client.usage))
     report("PASS matched order, command result and receipt")
 
 
