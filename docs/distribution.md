@@ -106,3 +106,19 @@ builder reads an explicit file list. To review a deliberate runtime change,
 generate a candidate with `python3 -I -S -B distribution/build.py --write-lock candidate.json`,
 inspect differences against the current lock, then update the tracked
 lock in the same reviewed change and repeat installation tests.
+
+## Fresh hosted machine check
+
+[Iteration 052](https://github.com/famloggia/ai-command-center/actions/runs/53124015228)
+ran the [pinned check](../.github/workflows/clean-machine.yml) on a new
+standard Ubuntu 24.04 GitHub-hosted VM. It fetches a fixed public revision
+without credentials, builds the locked kit and checks the independently
+reviewed digest before running the standalone check from a temporary
+directory. The installer uses only the archive. The runner image provides
+Python and SQLite. No checkout action, uploaded artifacts or write
+permissions are required. The narrow push trigger applies only to workflow
+file changes on the verification branch in the public repository.
+
+The machine evidence comes from the hosted job, separate from the
+checker's conservative fresh_os flag. The hosted image has preinstalled
+tools. This does not certify every OS, architecture or Python version.

@@ -45,3 +45,21 @@ is needed. Runtime delivery of live usage notifications remains unverified.
 The [dashboard](dashboard.md) groups new receipts by UTC recording day. Older undated receipts remain in the lifetime summary.
 
 [Manual retention](retention.md) can replace eligible details with daily totals. Both lifetime and dashboard views include archived counts.
+
+## Verify one authorized exchange (#77)
+
+Only after explicit approval for the included-use exchange, follow the
+[automatic relay](automatic.md) once. A successful marker alone is
+insufficient. The launcher requires a new receipt and reads it back by
+source and thread digest, checking the project, channel, UTC window and
+all four values against the final provider notification in memory.
+Only field names appear in the confirmation. Missing input or output
+prints UNAVAILABLE. Missing cache fields remain unknown. A duplicate
+receipt or mismatch stops the exchange. Never retry for telemetry.
+
+Then run `python3 -m scripts.check_alerts` read-only. Require PASS for
+dated counters as well as a positive readback from that same exchange.
+The dashboard check verifies daily and window aggregates independently.
+Keep raw identifiers and counts private. The offline checks in
+`python3 -m unittest discover -s tests -p test_receipt_check.py`
+use only temporary fixtures and cannot prove provider delivery.
