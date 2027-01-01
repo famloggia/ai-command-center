@@ -30,16 +30,81 @@ def fingerprint(project, channel, values):
     return digest(project.hex(), channel.hex(), json.dumps(list(values)))
 
 
-def record(history, session, thread, total):
-    """Call once at completion, never sum intermediate cumulative notifications."""
+def receipt_key(thread):
     if type(thread) is not str or not thread.strip() or len(thread) > 256:
         raise ValueError("invalid receipt")
+    return SOURCE, digest(SOURCE, thread)
+
+
+def _identity(history, grant, run_id):
+    check_id(run_id, "run")
+    project, task, correlation = history.keys(grant)
+    return (project, task, correlation, scope(grant.session)[1],
+            digest(grant.session.project_id, grant.issue_id), digest(run_id))
+
+
+def bind(history, grant, run_id, thread):
+    """Claim a fresh thread before sending the first order. Never backfill."""
+    key = receipt_key(thread)
+    identity = _identity(history, grant, run_id)
+    with history.db as db:
+        db.execute("BEGIN IMMEDIATE")
+        history.ready(grant)
+        for table in ("token_receipts_v1", "telemetry_seen_v1"):
+            if exists(db, table) and db.execute(
+                    f"SELECT 1 FROM {table} WHERE source=? AND receipt=?", key).fetchone():
+                raise PermissionError("used receipt")
+        db.execute("""CREATE TABLE IF NOT EXISTS task_usage_v1(
+            source TEXT NOT NULL, receipt BLOB NOT NULL,
+            project BLOB NOT NULL, task BLOB NOT NULL, correlation BLOB NOT NULL,
+            channel BLOB NOT NULL, issue BLOB NOT NULL, run BLOB NOT NULL,
+            PRIMARY KEY(source,receipt), UNIQUE(project,task), UNIQUE(project,correlation))""")
+        if not db.execute("INSERT OR IGNORE INTO task_usage_v1 VALUES(?,?,?,?,?,?,?,?)",
+                          (*key, *identity)).rowcount:
+            raise PermissionError("used thread or attempt")
+
+
+def task_usage(history, grant, run_id):
+    """Return private counters for one exact confirmed attempt, or no detail."""
+    identity = _identity(history, grant, run_id)
+    db = history.db
+    if not exists(db, "task_usage_v1") or not exists(db, "token_receipts_v1"):
+        return None
+    row = db.execute("""SELECT input_count,output_count,cached,writes
+        FROM task_usage_v1 JOIN token_receipts_v1 USING(source,receipt,project,channel)
+        JOIN markers USING(project,task,correlation)
+        WHERE source=? AND project=? AND task=? AND correlation=? AND channel=?
+          AND issue=? AND run=? AND phase='confirmed' AND unit='tokens'""",
+                     (SOURCE, *identity)).fetchone()
+    return dict(zip(FIELDS, row)) if row else None
+
+
+def _check_binding(history, session, key, grant, run_id):
+    db = history.db
+    binding = None
+    if exists(db, "task_usage_v1"):
+        binding = db.execute("""SELECT project,task,correlation,channel,issue,run
+            FROM task_usage_v1 WHERE source=? AND receipt=?""", key).fetchone()
+    if grant is None and run_id is None and binding is None:
+        return  # Legacy unscoped receipt.
+    if (grant is None or run_id is None or session != grant.session
+            or binding != _identity(history, grant, run_id)):
+        raise PermissionError("receipt scope mismatch")
+    if not db.execute("""SELECT 1 FROM markers
+            WHERE project=? AND task=? AND correlation=? AND phase='confirmed'""",
+                      history.keys(grant)).fetchone():
+        raise PermissionError("unconfirmed task")
+
+
+def record(history, session, thread, total, *, grant=None, run_id=None):
+    """Call once at completion, never sum intermediate cumulative notifications."""
+    key = receipt_key(thread)
     values = counts(total)
     project, channel = scope(session)
-    key = (SOURCE, digest(SOURCE, thread))
     db = history.db
     with db:
         db.execute("BEGIN IMMEDIATE")
+        _check_binding(history, session, key, grant, run_id)
         db.execute("""CREATE TABLE IF NOT EXISTS token_receipts_v1(
             source TEXT NOT NULL, receipt BLOB NOT NULL,
             project BLOB NOT NULL, channel BLOB NOT NULL,
@@ -61,6 +126,16 @@ def record(history, session, thread, total):
             if prior != (project, channel, *values):
                 raise ValueError("conflicting receipt")
             return False
+        if grant is not None:
+            # Marker keys alone do not identify the issue or session.
+            project_id = session.project_id
+            if not exists(db, "marker_events_v1") or not db.execute("""
+                    SELECT 1 FROM marker_events_v1
+                    WHERE project=? AND task=? AND correlation=? AND session=? AND agent=?
+                      AND issue=? AND kind='orchestrator' AND detail='acknowledged'""",
+                    (*history.keys(grant), digest(project_id, session.session_id),
+                     digest(project_id, session.agent_id), digest(project_id, grant.issue_id))).fetchone():
+                raise PermissionError("missing scoped acknowledgment")
         db.execute("""CREATE TABLE IF NOT EXISTS token_dates_v1(
             source TEXT NOT NULL, receipt BLOB NOT NULL,
             day TEXT NOT NULL DEFAULT CURRENT_DATE, PRIMARY KEY(source,receipt))""")
