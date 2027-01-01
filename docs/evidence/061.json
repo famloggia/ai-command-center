@@ -1,0 +1,11 @@
+{
+  "revision": "68519b9f4fe6363ba9377719cf378d230c532672",
+  "scope": "offline-temporary",
+  "ledger_suite_passes": 10,
+  "claims_per_race": 2,
+  "successful_claims_per_race": 1,
+  "replay_after_process_exit": "denied",
+  "new_workspace_replay": "denied",
+  "live_enabled": false,
+  "accepted": false
+}

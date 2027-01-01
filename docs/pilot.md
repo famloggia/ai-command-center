@@ -207,9 +207,9 @@ report grants no permission and reserves no quota.
 Run `python3 -m unittest discover -s tests -p test_preflight.py -v` offline.
 The test transport feeds synthetic protocol messages through the subscription
 parser, spending policy, project routes and private temporary journal. The
-tests simulate the marker, account and GitHub. A fresh workspace can start
-a separate rehearsal. Its decision string and exclusive directory provide
-no durable owner authorization across workspaces.
+tests simulate the marker, account and GitHub. Iteration 060 originally used a workspace directory as its only replay
+guard. The persistent decision check below now runs before that directory
+is created.
 
 ### Proposed scope for a separate decision
 
@@ -231,3 +231,38 @@ ordered events, one matching receipt and known input and output. Missing
 cache fields remain unknown. Recheck both streams after Beacon. Publish
 only sanitized coverage. Never replay a task to obtain telemetry. This
 preparation leaves live execution disabled and ACC-047 open.
+
+## Persistent single-use rehearsal decision (iteration 061)
+
+The [decision ledger](../scripts/pilot_consent.py) uses the existing private
+journal for the local OS user and canonical repository. Its location is
+independent of the checkout, current directory and disposable pilot history.
+The CLI remains read-only. Only test setup registers a synthetic decision.
+The decision text is predictable and cannot establish owner identity.
+
+One decision covers one reviewed revision, Aurora followed by Beacon,
+one developer, at most two included turns per project and no retry.
+The ledger stores a digest of the repository, issue, rehearsal version and
+exact decision, plus a spent flag. Registration never replaces an existing
+row. The preflight checks run first. A single conditional update under
+a SQLite write lock commits before workspace setup or transport creation.
+Only the caller that changes one unused row can proceed.
+
+- Missing, altered or spent decisions stop the rehearsal. Storage errors
+  also stop it. A failure during preflight leaves the decision unused.
+- A failure after the commit consumes the decision even if no turn started.
+  Preserve the history and review the outcome. Never clear or restore a
+  journal to retry. A lost or ambiguous commit requires review.
+- This guarantee assumes the same intact private journal. It does not cover
+  another machine, another OS user, tampering or restoration of old backups.
+  There is no live grant, live command or automatic renewal.
+
+Run these from the repository root with Python 3.9+.
+
+    python3 -m unittest discover -s tests -p test_pilot_consent.py -v
+    python3 -m unittest discover -s tests -p test_preflight.py -v
+
+Both suites use temporary journals. Two synchronized local processes compete
+for one decision. Exactly one commits and the other is denied. An abrupt
+process exit after commit is followed by a fresh process that must be denied.
+No child process opens a conversation or acts as a developer.

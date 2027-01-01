@@ -14,6 +14,7 @@ from acc.collector import resume
 from acc.current_session import ROOT, bound, require
 from acc.journal import journal
 from acc.usage import FIELDS, summary, task_usage
+from scripts import pilot_consent
 from scripts.check_disconnect import check_backlog, phase
 from scripts.check_integrated import ORDER, sizing
 from scripts.check_sessions import A, B
@@ -65,10 +66,8 @@ def rehearse(check, approval, workspace, open_fixture):
     """Test seam only. Trusted test code supplies the decision and transport."""
     plan = inspect(check)
     head = plan["revision"]
-    scope = f"rehearse {head} Aurora Beacon one-developer two-turns-each included-only no-retry"
-    if type(approval) is not str or approval != scope:
-        raise PermissionError("missing scoped decision")
-    # Exclusive creation consumes this rehearsal even on disconnect or restart.
+    # Commit outside the disposable workspace before any endpoint can open.
+    pilot_consent.consume(head, approval)
     root = workspace / "pilot"
     root.mkdir(mode=0o700, exist_ok=False)
     run_id = "run_" + secrets.token_hex(12)
