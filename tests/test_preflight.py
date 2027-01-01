@@ -9,6 +9,8 @@ from unittest.mock import Mock, patch
 from acc.adapter import Event
 from acc.costs import CostDenied
 from acc.subscription import Endpoint
+from acc.journal import journal
+from scripts import pilot_consent
 from scripts import check_preflight as pilot
 
 HEAD = "a" * 40
@@ -85,6 +87,12 @@ class PreflightTests(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name).resolve()
+        home = self.root / "private"
+        home.mkdir(mode=0o700)
+        ledger = patch.object(pilot_consent, "journal", lambda: journal(home))
+        ledger.start()
+        self.addCleanup(ledger.stop)
+        pilot_consent.register(HEAD, APPROVAL)
         self.check = Mock()
         self.wires = [Wire(name, lambda *_: None) for name in ("left", "right")]
         self.opened = 0
@@ -117,7 +125,7 @@ class PreflightTests(unittest.TestCase):
         self.assertFalse(result["accepted"])
         self.assertEqual([w.turns for w in self.wires], [2, 2])
         self.assertEqual([w.gates for w in self.wires], [5, 5])
-        self.assertRaises(FileExistsError, self.pilot)
+        self.assertRaises(PermissionError, self.pilot)
         self.assertEqual(self.marker.call_count, 2)
 
     def test_absent_stale_or_wider_decision(self):
@@ -138,7 +146,7 @@ class PreflightTests(unittest.TestCase):
     def test_possible_credit_fallback(self):
         self.wires[0].alter = lambda w, r: r["rateLimits"]["credits"].update(hasCredits=True)
         self.assertRaises(CostDenied, self.pilot)
-        self.assertRaises(FileExistsError, self.pilot)
+        self.assertRaises(PermissionError, self.pilot)
         self.assertEqual(self.wires[0].turns, 0)
         self.assertEqual(self.opened, 1)
 
@@ -194,6 +202,34 @@ class PreflightTests(unittest.TestCase):
                 raise ConnectionError
         self.wires[0].alter = disconnect
         self.assertRaises(ConnectionError, self.pilot)
-        self.assertRaises(FileExistsError, self.pilot)
+        self.assertRaises(PermissionError, self.pilot)
         self.assertEqual(self.opened, 1)
         self.marker.assert_called_once()
+
+    def test_new_workspace_after_success_does_not_restore_decision(self):
+        self.pilot()
+        self.root = self.root / "different"
+        self.root.mkdir()
+        self.assertRaises(PermissionError, self.pilot)
+        self.assertFalse((self.root / "pilot").exists())
+        self.assertEqual(self.opened, 2)
+
+    def test_setup_failure_after_claim_is_final(self):
+        (self.root / "pilot").mkdir()
+        self.assertRaises(FileExistsError, self.pilot)
+        self.root = self.root / "different"
+        self.root.mkdir()
+        self.assertRaises(PermissionError, self.pilot)
+        self.assertEqual(self.opened, 0)
+
+    def test_failure_before_claim_preserves_decision(self):
+        self.sync.side_effect = ConnectionError
+        self.assertRaises(ConnectionError, self.pilot)
+        self.sync.side_effect = None
+        self.assertEqual(self.pilot()["receipts"], 2)
+
+    def test_missing_record_cannot_open_transport(self):
+        other = "b" * 40
+        self.revision.return_value = other
+        self.assertRaises(PermissionError, self.pilot, APPROVAL.replace(HEAD, other))
+        self.assertEqual(self.opened, 0)
