@@ -1,6 +1,10 @@
 # ACC-047 acceptance review · 2027-01-01
 
-**Keep [#47](https://github.com/famloggia/ai-command-center/issues/47) open in VERIFY.**
+**[ACC-047](https://github.com/famloggia/ai-command-center/issues/47) accepted in [067](iteration-067.md).**
+The owner accepted sequential DEV operation with separate local recovery drills.
+The reviewed main passed verification. No live outage or release is claimed.
+
+## Historical recommendation at iteration 066
 The [final technical review](iteration-066.md) recommends owner acceptance
 for sequential DEV operation with separate local recovery evidence. The two
 subscription handoffs succeeded. No live outage was tested. The decision

@@ -4,6 +4,8 @@
 [adapter contract](docs/adapter.md) includes an offline simulation. A
 [guided relay](docs/guided-relay.md) tests a synthetic exchange with ChatGPT
 and the existing developer. The optional automatic pilot uses two subscription turns. No production release has been published.
+See the [draft release notes](CHANGELOG.md) and [release and licensing review](docs/release-readiness.md).
+The [two-project subscription pilot](docs/iteration-067.md) was accepted for sequential DEV use with separate local recovery checks.
 See the [local project registry](docs/project-registry.md) and
 [read-only GitHub verification](docs/github.md). Run
 `python3 -m acc.github --current --sync` for a [backlog summary](docs/github.md#read-only-backlog-sync). See [recovery and local audit](docs/github.md#recovery-and-local-audit) and the
