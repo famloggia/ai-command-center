@@ -1,6 +1,13 @@
 # ACC-047 acceptance review · 2027-01-01
 
 **Keep [#47](https://github.com/famloggia/ai-command-center/issues/47) open in VERIFY.**
+The [final technical review](iteration-066.md) recommends owner acceptance
+for sequential DEV operation with separate local recovery evidence. The two
+subscription handoffs succeeded. No live outage was tested. The decision
+remains with the owner and no further exchange is authorized.
+
+## Update at iteration 065
+
 The [065 pilot](iteration-065.md) now connects both sequential handoffs,
 provisional sizing, owner confirmation, ordered histories, task receipts
 and read-only sync in one run. Each fixed marker used two included turns.
