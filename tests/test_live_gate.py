@@ -1,4 +1,5 @@
 """No owner dialog, current account, actual transport or persistent user state."""
+import io
 import json
 import subprocess
 import tempfile
@@ -29,6 +30,7 @@ class LiveGateTests(unittest.TestCase):
             self.addCleanup(item.stop)
             return item.start()
 
+        stub(live.sys, "stderr", new=io.StringIO())
         self.lock = stub(live, "bound", return_value=nullcontext(self.check))
         self.native = stub(live.subprocess, "run")
         self.native.return_value.stdout = consent.live_reason(HEAD).encode()
@@ -137,7 +139,6 @@ class LiveGateTests(unittest.TestCase):
                 self.assertRaises(PermissionError, consent.claim_live, history, HEAD, reason)
 
     def test_timeout_identifies_stage_without_claim_or_private_text(self):
-        import io
         from contextlib import redirect_stderr
         self.native.side_effect = subprocess.TimeoutExpired("private-data", 90)
         trace = io.StringIO()

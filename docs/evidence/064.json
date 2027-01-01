@@ -1,0 +1,14 @@
+{
+  "revision": "362ae77aae6616b0732f5962259b7a7b22510d86",
+  "scope": "macos-diagnostic-only",
+  "policy_available": true,
+  "interactive_attempts": 1,
+  "diagnostic_timeout_seconds": 180,
+  "interactive_result": "timeout",
+  "prompt_visibility": "unknown",
+  "previous_pilot_timeout": "likely",
+  "pilot_started": false,
+  "live_grant_issued": false,
+  "model_turns_started": 0,
+  "accepted": false
+}
