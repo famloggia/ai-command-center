@@ -166,3 +166,31 @@ The operator must not infer success or failure from partial output. This
 exercise does not establish the fate of an external worker after an
 uncontrolled outage. The default command still covers the later interruption
 after a committed result.
+
+## Integrated local pilot (iteration 059)
+
+Run `python3 -m unittest discover -s tests -p test_integrated.py -v` offline.
+The tests substitute the GitHub read and marker command. They exercise the
+actual project routes, event collector, usage writer and journal recovery.
+
+For the local rehearsal, use `python3 -m scripts.check_integrated` from
+the canonical checkout in an interactive terminal. The developer lock and
+included-session checks apply. The read-only GitHub baseline requires
+#46 and #77 closed and #47 open. All marker history is temporary.
+No subscription endpoint or inference turn is started by the drill.
+
+The planner uses two serial Aurora tickets and one Beacon ticket under a
+one-developer limit. Estimates are provisional because token needs are
+unknown. All three tickets use one private run reference. A synthetic peer
+checks each order and result. The first Aurora acknowledgment is withheld.
+Reopening must block replay and replacement while Beacon completes. Inspect
+the two rehearsal prompts separately. Retiring the original leaves it
+unconfirmed. Only the second decision authorizes a fresh local marker.
+Press Enter to decline. Stop on any failure without retrying the operation.
+
+Expect six ordered events per ticket, two confirmed fixture receipts and
+unchanged earlier streams. The final JSON exposes only aliases and coverage.
+Keep the revision with the record. The marker commands run locally. The
+peer, decisions and token counts are rehearsal inputs. This cannot establish
+live handoffs, real consumption or independent approval. The restart tests
+separately cover actual process exits. No new live permission is implied.
