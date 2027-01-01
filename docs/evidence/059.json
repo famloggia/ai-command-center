@@ -1,0 +1,56 @@
+{
+  "scope": "temporary-local",
+  "github": "read-only",
+  "owner_limit": 1,
+  "decisions": [
+    "retire-unconfirmed",
+    "authorize-fresh"
+  ],
+  "approval_mode": "rehearsal",
+  "projects": [
+    {
+      "alias": "Aurora",
+      "plan": {
+        "developers": 1,
+        "waves": 2,
+        "provisional": true
+      }
+    },
+    {
+      "alias": "Beacon",
+      "plan": {
+        "developers": 1,
+        "waves": 1,
+        "provisional": true
+      }
+    }
+  ],
+  "sequence": [
+    {
+      "project": "Aurora",
+      "task": "first",
+      "events": 6,
+      "status": "retired-unconfirmed",
+      "fixture_receipt": false
+    },
+    {
+      "project": "Beacon",
+      "task": "first",
+      "events": 6,
+      "status": "confirmed",
+      "fixture_receipt": true
+    },
+    {
+      "project": "Aurora",
+      "task": "fresh",
+      "events": 6,
+      "status": "confirmed",
+      "fixture_receipt": true
+    }
+  ],
+  "prior_streams_unchanged": true,
+  "automatic_retries": 0,
+  "measured_tokens": null,
+  "independent_handoff": false,
+  "accepted": false
+}
