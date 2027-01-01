@@ -194,3 +194,40 @@ Keep the revision with the record. The marker commands run locally. The
 peer, decisions and token counts are rehearsal inputs. This cannot establish
 live handoffs, real consumption or independent approval. The restart tests
 separately cover actual process exits. No new live permission is implied.
+
+## Subscription pilot preparation (iteration 060)
+
+Run `python3 -m scripts.check_preflight` from the clean canonical checkout.
+It accepts no arguments. It checks the developer lock, current session,
+included-use flags, revision, backlog (#46 and #77 closed, #47 open) and
+one-developer sizing. It reads account metadata and GitHub. It opens no
+new conversation, executes no marker and starts no turn. A successful
+report grants no permission and reserves no quota.
+
+Run `python3 -m unittest discover -s tests -p test_preflight.py -v` offline.
+The test transport feeds synthetic protocol messages through the subscription
+parser, spending policy, project routes and private temporary journal. The
+tests simulate the marker, account and GitHub. A fresh workspace can start
+a separate rehearsal. Its decision string and exclusive directory provide
+no durable owner authorization across workspaces.
+
+### Proposed scope for a separate decision
+
+One operator, one developer, Aurora then Beacon. Use one fresh ephemeral
+conversation per project, one fixed local marker and at most two model
+turns each (four total). Use synthetic identifiers only. No credit use,
+purchases, external tools or retries. The ordinary subscription quota can
+decrease. No remaining token count or invoice amount can be inferred.
+
+Before enabling a live launcher, bind explicit owner consent to the reviewed
+revision and exact scope. Persist its single use in a private location across
+restarts. Check the same identity and included eligibility before opening each
+conversation, before each turn and after each answer. Stop the entire pilot
+on uncertainty, disconnect, unexpected tool request, changed scope, exhausted
+limits or evidence mismatch. Preserve uncertain outcomes for review.
+
+Before Beacon, reopen Aurora's journal and require a confirmed marker, six
+ordered events, one matching receipt and known input and output. Missing
+cache fields remain unknown. Recheck both streams after Beacon. Publish
+only sanitized coverage. Never replay a task to obtain telemetry. This
+preparation leaves live execution disabled and ACC-047 open.
