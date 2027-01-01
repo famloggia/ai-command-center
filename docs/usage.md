@@ -40,7 +40,9 @@ leaves two receipts, output 10 (2/2), known input 10 (1/2), full input
 unavailable. The same summary function serves the session and project.
 A simulated Codex transport exercises the automatic launcher, including
 early updates, repeated totals and missing final data. No provider call
-is needed. Runtime delivery of live usage notifications remains unverified.
+is needed. [Iteration 052](iteration-052.md) separately verified one live receipt.
+The owner accepted that scope in [iteration 053](iteration-053.md).
+This does not establish attribution across multiple projects.
 
 The [dashboard](dashboard.md) groups new receipts by UTC recording day. Older undated receipts remain in the lifetime summary.
 

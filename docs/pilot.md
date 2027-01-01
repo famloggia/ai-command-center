@@ -1,5 +1,7 @@
 # Two-project acceptance pilot
 
+See the [ACC-047 acceptance review](acceptance-047.md) for verified scope and gaps.
+
 Run from the repository root on a trusted local checkout. Use the already
 bound developer session and included usage only. No additional developer,
 model request, real project input or external write is needed.
@@ -49,7 +51,7 @@ for measured consumption. A local pass cannot authorize a release.
 
 ## Lost acknowledgment across two projects (iteration 053)
 
-Run `python3 -m unittest discover -s tests -p test_disconnect.py` for six
+Run `python3 -m unittest discover -s tests -p test_disconnect.py` for the
 offline cases. They substitute GitHub and marker execution. They still
 use real local sockets and reopen disposable SQLite history.
 

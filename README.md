@@ -7,8 +7,8 @@ and the existing developer. The optional automatic pilot uses two subscription t
 See the [local project registry](docs/project-registry.md) and
 [read-only GitHub verification](docs/github.md). Run
 `python3 -m acc.github --current --sync` for a [backlog summary](docs/github.md#read-only-backlog-sync). See [recovery and local audit](docs/github.md#recovery-and-local-audit) and the
-[workflow preview and approval guide](docs/workflow.md). Real token receipt
-validation remains tracked separately in [#77](https://github.com/famloggia/ai-command-center/issues/77).
+[workflow preview and approval guide](docs/workflow.md). One subscription receipt was
+verified in [#77](https://github.com/famloggia/ai-command-center/issues/77).
 
 Run `python3 -m scripts.check_release` in a clean checkout. See the [Definition of Done and release checks](docs/definition-of-done.md).
 
@@ -20,7 +20,7 @@ Live team operation and independent QA remain tracked under
 ## Install the local portfolio
 
 Follow the [offline install and uninstall guide](docs/distribution.md).
-See the [two-project pilot and acceptance limits](docs/pilot.md).
+See the [two-project pilot](docs/pilot.md) and the [ACC-047 acceptance review](docs/acceptance-047.md).
 Run `python3 -I -S -B scripts/check_install.py` for an isolated rehearsal
 with a temporary catalog and no third-party packages.
 
