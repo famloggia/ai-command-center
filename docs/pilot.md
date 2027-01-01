@@ -134,3 +134,33 @@ This test covers abrupt relay exit after a committed local result. It
 does not simulate a machine power loss, a crash during an external write
 or an independent review. An unresolved real ticket still needs operator
 review. See the [recorded result](evidence/055.json).
+
+## Stop before recording a result (iteration 056)
+
+Use `python3 -m unittest discover -s tests -p test_restart.py` for both
+restart scenarios. The offline suite uses synthetic provider messages,
+temporary databases and real process exits. It also checks that a normal
+completion, a missing stop acknowledgment or the exit code alone cannot
+establish an interrupted worker.
+
+For the integrated check use `python3 -m scripts.check_restart --before-result`
+in an interactive terminal. The prerequisites, GitHub baseline, session
+checks and two rehearsal decisions above still apply. Wait for available
+GitHub reads before starting. Never retry a partially executed drill.
+
+The fault is injected only for the new, separately approved Aurora ticket.
+The exercise uses the fixed slow local command with networking disabled.
+After observing its start and output, the harness requests cancellation.
+It requires a stop acknowledgment and a nonzero worker exit in memory,
+closes the local server, then exits the relay with code 74 before passing
+the terminal event to the journal. The supervisor checks a separate stop
+signal from the harness. No stop status is written into the ticket.
+
+The fresh process sees only the order, start and output for the new ticket.
+The three events must have matching identifiers and consecutive positions.
+There must be no terminal event, result or acknowledgment. The ticket stays
+in `dispatching` and requires review. Its outcome is unknown to recovery.
+The operator must not infer success or failure from partial output. This
+exercise does not establish the fate of an external worker after an
+uncontrolled outage. The default command still covers the later interruption
+after a committed result.
