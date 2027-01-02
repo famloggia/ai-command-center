@@ -251,9 +251,14 @@ func checkSupersededRead() {
   }
 }
 
-later {
-  guard let root = window.contentView, let list = all(root).compactMap({ $0 as? NSTableView }).first
-  else { exit(2) }
+func startWhenReady(until deadline: DispatchTime) {
+  guard reader.current == nil, let root = window.contentView,
+        let list = all(root).compactMap({ $0 as? NSTableView }).first,
+        list.numberOfRows == names.count else {
+    guard DispatchTime.now() < deadline else { exit(2) }
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { startWhenReady(until: deadline) }
+    return
+  }
   model.today = Deadline.parse("28/03/2027")!
   if CommandLine.arguments[2] == "superseded" {
     checkSupersededRead()
@@ -339,4 +344,5 @@ later {
   }
   if saving { selectProject() } else { checkControls(root, list, then: selectProject) }
 }
+later { startWhenReady(until: .now() + 5) }
 app.run()
