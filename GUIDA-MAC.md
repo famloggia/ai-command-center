@@ -1,5 +1,41 @@
 # AI Command Center sul Mac
 
+## Scegli la finestra
+
+Nel Finder apri **Projects → AI-Command-Center**. I due comandi sono separati.
+
+| Doppio clic su | Cosa si apre |
+| --- | --- |
+| **I miei progetti.command** | Finestra personale sul Mac con i nomi delle cartelle in Projects |
+| **Avvia AI Command Center.command** | Portfolio nel browser con dati di esempio |
+
+## I miei progetti in sola lettura
+
+1. Fai doppio clic su **I miei progetti.command**. Lascia aperto il Terminale
+   durante l'avvio. Al primo avvio Swift può impiegare qualche secondo.
+2. Nella finestra **AI Command Center · Personale** controlla che compaia
+   **Solo lettura**. Scrivi una parte del nome in **Cerca per nome**.
+   Il contatore indica quante cartelle corrispondono sul totale.
+3. Svuota la ricerca per rivedere tutto. Chiudi la finestra con il pulsante
+   rosso per terminare. Per aggiornare i nomi, riapri il comando.
+
+La sorgente è **Projects** nella cartella utente del Mac. Ogni sua
+sottocartella diretta visibile è una voce, anche se non contiene un progetto
+Git. Non vengono seguiti link simbolici. Sono esclusi file, elementi nascosti
+e nomi con caratteri di controllo o di formattazione. Le cartelle annidate
+non vengono esplorate. I nomi si vedono sullo schermo, quindi evita di
+condividerlo mentre la finestra è aperta.
+
+Questa vista non legge il contenuto dei progetti, non modifica il catalogo,
+non mostra avanzamento o consumi e non sincronizza GitHub. Non richiede
+account o password. Non apre un server e non salva l'elenco in un file.
+
+Se l'elenco è vuoto, controlla il filtro e la posizione delle cartelle.
+Se Projects manca, è un collegamento o non appartiene al tuo utente, il
+comando si ferma senza creare cartelle. Servono Python 3 e Swift di sistema.
+Se macOS chiede installazioni o permessi inattesi, fermati e lascia attive
+le protezioni. La demo resta disponibile separatamente.
+
 ## Apri la demo
 
 1. Nel Finder apri **AI-Command-Center** nella cartella dei tuoi progetti.
