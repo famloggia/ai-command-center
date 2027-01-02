@@ -16,7 +16,11 @@ Nel Finder apri **Projects → AI-Command-Center**. I due comandi sono separati.
 2. Nella finestra **AI Command Center · Personale** controlla che compaia
    **Solo lettura**. Scrivi una parte del nome in **Cerca per nome**.
    Il contatore indica quante cartelle corrispondono sul totale.
-3. Svuota la ricerca per rivedere tutto. Chiudi la finestra con il pulsante
+3. Fai clic su un nome. Sotto l’elenco compare la **Scheda progetto** con
+   il nome completo della cartella. Per i nomi lunghi puoi scorrere la scheda.
+   Seleziona un’altra riga per cambiare progetto oppure premi **Chiudi scheda**.
+   Se la ricerca nasconde la riga selezionata, la scheda si chiude.
+4. Svuota la ricerca per rivedere tutto. Chiudi la finestra con il pulsante
    rosso per terminare. Per aggiornare i nomi, riapri il comando.
 
 La sorgente è **Projects** nella cartella utente del Mac. Ogni sua

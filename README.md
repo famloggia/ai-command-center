@@ -1,7 +1,8 @@
 # AI Command Center
 
 **Sul Mac** fai doppio clic su **I miei progetti.command** per vedere le
-cartelle di `~/Projects` in sola lettura. Per i dati di esempio usa
+cartelle di `~/Projects` in sola lettura. Seleziona un nome per vedere la scheda
+senza aprire file. Per i dati di esempio usa
 **Avvia AI Command Center.command**. [Guida in italiano](GUIDA-MAC.md).
 
 **Personal use for now.** The repository remains public. No software license
