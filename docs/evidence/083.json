@@ -1,0 +1,22 @@
+{
+  "revision": "881963f96fae48bda1ad85c0cb0d3ccd830306d9",
+  "verified_main": "0b1b888c05fa88d060854ec13e6c9a7108ca02a3",
+  "main_tests": 621,
+  "projects": 100, "revisions_per_project": 100,
+  "expected": {"search": 100, "today": 500, "week": 3500},
+  "baseline_exploratory_ms": {
+    "activity": [1230,1290,1255], "search": [202,206,220],
+    "today": [198,206,190], "week": [210,197,204]
+  },
+  "final_ms": {
+    "dashboard": [1246,1200,1373], "dashboardEnd": [41,53,55],
+    "filter": [33,37,40], "reset": [75,76,80],
+    "activity": [848,1003,859], "lastPage": [102,120,120],
+    "activityEnd": [43,62,53], "search": [191,246,226],
+    "today": [128,114,111], "todayLast": [84,103,108],
+    "week": [109,115,122], "weekLast": [80,102,106],
+    "return": [141,171,160]
+  },
+  "reentrant_warning_final": false,
+  "personal_scan": false, "accepted": false, "release_published": false
+}
