@@ -1,0 +1,20 @@
+{
+  "revision": "7d2de99638f704feb71627634c3ca4099e0fba6f",
+  "verified_main": "53e9d8753b827e5b94e5b01309a7297ab8822e45",
+  "main_tests": 621,
+  "mixed_runs": 3,
+  "missing_first": true,
+  "missing_middle": true,
+  "distant_suffix": true,
+  "known_tail_missing": true,
+  "different_saved_base": true,
+  "blocked_manual_and_quick": true,
+  "incomplete_rows_excluded": true,
+  "missing_revision_retried_on_dashboard_and_activity": true,
+  "drafts_and_filters_preserved": true,
+  "uniform_10000_runs": 3,
+  "unexpected_fixture_byte_changes": 0,
+  "personal_scan": false,
+  "accepted": false,
+  "release_published": false
+}

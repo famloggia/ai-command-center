@@ -11,7 +11,7 @@ if CommandLine.arguments[2] == "0" {
             draft.edit.phase = .active
             draft.edit.priority = .high
             let time = Deadline.calendar.date(byAdding: .day, value: -((100 - revision) / 10), to: now)!
-            draft = try store.save(draft, for: name, change: Change(kind: done ? .completed : .planned, time: time))
+            draft = try seed(draft, for: name, change: Change(kind: done ? .completed : .planned, time: time))
         }
     }
 }

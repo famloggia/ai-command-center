@@ -28,3 +28,21 @@ func lastPage(_ count: Int) {
     menu.selectItem(at: count - 1)
     menu.menu?.performActionForItem(at: count - 1)
 }
+
+// Generate scale fixtures in linear time. Production saves validate the
+// existing chain, so using save repeatedly here would time fixture setup.
+func seed(_ draft: Draft, for name: String, change: Change, at number: Int? = nil,
+          in archive: NoteStore = store) throws -> Draft {
+    let revision = number ?? draft.revision + 1
+    var record = draft.edit
+    record.change = change
+    guard let dir = try archive.directory(create: true) else { throw NoteStore.Failure.unavailable }
+    defer { close(dir) }
+    let fd = openat(dir, archive.key(name) + "." + String(revision),
+                    O_CREAT | O_EXCL | O_WRONLY | O_NOFOLLOW, 0o600)
+    guard fd >= 0 else { throw NoteStore.Failure.conflict }
+    defer { close(fd) }
+    let file = FileHandle(fileDescriptor: fd, closeOnDealloc: false)
+    try file.write(contentsOf: JSONEncoder().encode(record))
+    return Draft(saved: draft.edit, edit: draft.edit, revision: revision)
+}

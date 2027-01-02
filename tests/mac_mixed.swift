@@ -3,6 +3,57 @@ let names = ["A Vuoto", "B Gruppo", "C Guasto", "D Grande", "E Gruppo", "F Final
 let sizes = [0, 1, 7, 5000, 126, 3]
 let store = NoteStore(path: CommandLine.arguments[1])
 let now = Date()
+// Build sparse fixtures directly. Never remove a revision to create a gap.
+func checkGaps() throws {
+    let archive = NoteStore(path: store.path + "-sparse")
+    let change = Change(kind: .manual, time: now)
+    let note = Note(description: "Base", phase: .active, nextAction: "Provare")
+    let record = Draft(edit: note)
+    let first = try archive.save(record, for: "Bozza")
+    let manual = Notebook(store: archive)
+    let quick = Notebook(store: archive)
+    manual.load(0, name: "Bozza")
+    quick.load(0, name: "Bozza")
+    manual.drafts[0]?.edit.description = "Non salvata"
+    _ = try seed(record, for: "Bozza", change: change, at: 3, in: archive)
+    _ = try seed(record, for: "Inizio", change: change, at: 2, in: archive)
+    _ = try seed(record, for: "Distante", change: change, at: Int.max, in: archive)
+    let projects = ["Bozza", "Inizio", "Distante", "Vuoto"]
+    let log = ActivityLog(names: projects, store: archive)
+    guard log.problems == [0: .gap(2), 1: .gap(1), 2: .gap(1)],
+          log.items.isEmpty, log.latest[3]?.revision == 0 else { exit(41) }
+    do { _ = try archive.history("Bozza"); exit(42) } catch ReadProblem.gap(2) {}
+    do { _ = try archive.save(record, for: "Inizio"); exit(43) } catch ReadProblem.gap(1) {}
+    manual.save(0, name: "Bozza")
+    quick.quick(.completed, at: 0, name: "Bozza")
+    guard manual.problems[0] == .gap(2), quick.problems[0] == .gap(2),
+          manual.drafts[0]?.edit.description == "Non salvata",
+          manual.drafts[0]?.dirty == true, quick.drafts[0]?.saved == note,
+          !FileManager.default.fileExists(atPath: archive.path + "/" + archive.key("Inizio") + ".1"),
+          !FileManager.default.fileExists(atPath: archive.path + "/" + archive.key("Bozza") + ".2")
+    else { exit(44) }
+
+    // Only the synthetic writer supplies the missing revision.
+    _ = try seed(record, for: "Bozza", change: change, at: 2, in: archive)
+    let recovered = log.retry(0, name: "Bozza", store: archive, job: Progress(totalUnitCount: 1))
+    guard let latest = recovered.latest[0], latest.revision == 3, recovered.items.count == 3,
+          recovered.problems[0] == nil else { exit(45) }
+    manual.recover(0, from: latest)
+    guard manual.problems[0] == .changed, manual.drafts[0]?.edit.description == "Non salvata"
+    else { exit(46) }
+
+    // A once-observed tail or a different saved base must also block writes.
+    var stale = first
+    stale.revision = 4
+    do { _ = try archive.save(stale, for: "Bozza"); exit(47) } catch ReadProblem.gap(4) {}
+    stale.revision = 3
+    stale.saved.description = "Base diversa"
+    do { _ = try archive.save(stale, for: "Bozza"); exit(48) } catch ReadProblem.changed {}
+    guard try archive.load("Bozza").revision == 3 else { exit(49) }
+    print("PASS first, middle, distant and known tail gaps, protected writes and recovery")
+}
+try checkGaps()
+
 for (i, size) in sizes.enumerated() {
     var draft = Draft()
     for revision in 0..<size {
@@ -11,16 +62,23 @@ for (i, size) in sizes.enumerated() {
         let kind: ChangeKind = i == 3 ? .manual : .planned
         // The last project has two matching records and one outside today's filter.
         let time = (i == 5 && revision == 0) ? now.addingTimeInterval(-172800) : now
-        draft = try store.save(draft, for: names[i], change: Change(kind: kind, time: time))
+        draft = try seed(draft, for: names[i], change: Change(kind: kind, time: time))
     }
 }
 func nextPath(_ i: Int) -> String {
     store.path + "/" + store.key(names[i]) + "." + String(sizes[i] + 1)
 }
-// Invalid JSON after valid revisions, without overwriting an existing file.
-let fd = open(nextPath(2), O_CREAT | O_EXCL | O_WRONLY, 0o600)
-guard fd >= 0, write(fd, "{", 1) == 1 else { exit(20) }
-close(fd)
+// Keep the malformed JSON check and exercise a real missing middle revision
+// from both Dashboard and Activity on the following runs.
+let sparse = CommandLine.arguments[2] != "0"
+if sparse {
+    _ = try seed(Draft(edit: Note(description: "Successiva")), for: names[2],
+                 change: Change(kind: .manual, time: now), at: 9)
+} else {
+    let fd = open(nextPath(2), O_CREAT | O_EXCL | O_WRONLY, 0o600)
+    guard fd >= 0, write(fd, "{", 1) == 1 else { exit(20) }
+    close(fd)
+}
 let initial = ActivityLog(names: names, store: store)
 guard initial.unavailable == 1, initial.items.count == 5130 else { exit(21) }
 // Keep only synthetic contents in this in-memory comparison.
@@ -72,10 +130,11 @@ func completeFixture() {
     guard (try? snapshot()) == before else { exit(31) }
     let note = Note(description: "Ripristinata", phase: .active, priority: .high)
     guard let data = try? JSONEncoder().encode(note), data.first == 123 else { exit(32) }
-    let file = open(nextPath(2), O_WRONLY | O_APPEND | O_NOFOLLOW)
+    let flags = sparse ? O_CREAT | O_EXCL : O_APPEND
+    let file = open(nextPath(2), O_WRONLY | flags | O_NOFOLLOW, 0o600)
     guard file >= 0 else { exit(33) }
     let handle = FileHandle(fileDescriptor: file, closeOnDealloc: false)
-    do { try handle.write(contentsOf: data.dropFirst()) } catch { exit(39) }
+    do { try handle.write(contentsOf: data.dropFirst(sparse ? 0 : 1)) } catch { exit(39) }
     close(file)
     expectedFiles[store.key(names[2]) + ".8"] = data
 }
@@ -114,7 +173,7 @@ let steps: [(String, Int, () -> Void)] = [
         clickAt(root.bounds.width - 160, 36)
     }),
     ("select fault", 2, {
-        guard book.problems == [2: .invalid, 4: .unsafe] else { exit(35) }
+        guard book.problems == [2: sparse ? .gap(8) : .invalid, 4: .unsafe] else { exit(35) }
         choose(names[4])
     }),
     ("persistent fault", 2, {
@@ -167,8 +226,8 @@ func waitForStep(_ index: Int, until: Date) {
           (try? store.load(names[1]))?.saved == book.drafts[1]?.saved,
           (try? store.load(names[4])) == nil else { exit(28) }
     let final = ActivityLog(names: names, store: store)
-    guard book.problems == [4: .unsafe], book.drafts[2]?.revision == 8,
-          final.unavailable == 1, final.items.count == 5012,
+    guard book.problems == [4: .unsafe], book.drafts[2]?.revision == (sparse ? 9 : 8),
+          final.unavailable == 1, final.items.count == (sparse ? 5013 : 5012),
           final.matches("Verifica", period: .today, type: ChangeKind.planned.title,
                         today: now).count == 9 else { exit(29) }
     guard (try? snapshot()) == expectedFiles else { exit(30) }
