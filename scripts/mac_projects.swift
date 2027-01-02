@@ -772,6 +772,37 @@ struct CardComparison {
     }
 }
 
+// Route navigation to the comparison's own scroll view, without global event hooks.
+private struct ComparisonKeys: NSViewRepresentable {
+    final class Target: NSView {
+        override var acceptsFirstResponder: Bool { true }
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            DispatchQueue.main.async { [weak self] in
+                guard let self = self, let sheet = self.window, sheet.firstResponder === sheet else { return }
+                sheet.makeFirstResponder(self)
+            }
+        }
+
+        override func keyDown(with event: NSEvent) {
+            guard event.modifierFlags.intersection([.command, .control, .option, .shift]).isEmpty
+            else { super.keyDown(with: event); return }
+            guard let scroll = enclosingScrollView else { super.keyDown(with: event); return }
+            switch event.keyCode {
+            case 121: scroll.pageDown(nil) // Page Down
+            case 116: scroll.pageUp(nil) // Page Up
+            case 119, 115: // End, Home
+                guard let document = scroll.documentView else { return }
+                let end = max(0, document.bounds.height - scroll.documentVisibleRect.height)
+                document.scroll(NSPoint(x: 0, y: event.keyCode == 119 ? end : 0))
+            default: super.keyDown(with: event)
+            }
+        }
+    }
+    func makeNSView(context: Context) -> Target { Target() }
+    func updateNSView(_ view: Target, context: Context) {}
+}
+
 struct CompareSheet: View {
     let store: NoteStore
     let name: String
@@ -799,8 +830,10 @@ struct CompareSheet: View {
         }
     }
 
-    private func value(_ text: String) -> some View {
-        Text(verbatim: text.isEmpty ? "—" : text)
+    private func value(_ text: String, field: String, column: String) -> some View {
+        Text(verbatim: text.isEmpty ? "Campo vuoto" : text)
+            .italic(text.isEmpty)
+            .accessibilityLabel(Text(verbatim: "\(field), \(column), \(text.isEmpty ? "campo vuoto" : text)"))
             .textSelection(.enabled)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -821,13 +854,14 @@ struct CompareSheet: View {
                         ForEach(data.fields) { field in
                             Divider()
                             Text(verbatim: field.id + (field.differs ? " · Valori diversi" : ""))
-                                .font(.headline).foregroundColor(field.differs ? .accentColor : .secondary)
+                                .font(.headline).foregroundColor(.primary)
+                                .accessibilityAddTraits(.isHeader)
                             HStack(alignment: .top, spacing: 20) {
-                                value(field.local)
-                                value(field.disk)
+                                value(field.local, field: field.id, column: "bozza locale")
+                                value(field.disk, field: field.id, column: "versione salvata")
                             }
                         }
-                    }.padding(.trailing, 10)
+                    }.padding(.trailing, 10).background(ComparisonKeys())
                 }
             } else if let error = problem {
                 Text(verbatim: error.title).foregroundColor(.red)
@@ -837,14 +871,16 @@ struct CompareSheet: View {
                 ProgressView("Lettura della versione salvata")
                 Spacer()
             }
-            Text("Aggiorna per rileggere il disco. La bozza resta in memoria fino alla chiusura della finestra.")
-                .font(.callout).foregroundColor(.secondary)
+            Text("⌘R aggiorna la versione sul Mac. Esc torna alla scheda. La bozza resta in memoria.")
+                .font(.callout)
             HStack {
-                Button("Aggiorna", action: refresh).disabled(reader.current != nil)
+                Button("Aggiorna", action: refresh)
+                    .keyboardShortcut("r", modifiers: .command)
+                    .disabled(reader.current != nil)
                 Spacer()
-                Button("Torna alla scheda", action: close)
+                Button("Torna alla scheda", action: close).keyboardShortcut(.cancelAction)
             }
-        }.padding(20).frame(width: 620, height: 480)
+        }.padding(20).frame(width: 580, height: 460)
             .onAppear(perform: refresh)
             .onDisappear { reader.cancel() }
     }
@@ -868,6 +904,7 @@ struct ProjectCard: View {
                 Spacer()
                 if !historyVisible, let draft = book.drafts[index], draft.dirty {
                     Button("Confronta") { comparing = true }
+                        .keyboardShortcut("d", modifiers: [.command, .shift])
                         .disabled(book.writing != nil)
                         .sheet(isPresented: $comparing) {
                             CompareSheet(store: book.store, name: name, draft: draft) { comparing = false }

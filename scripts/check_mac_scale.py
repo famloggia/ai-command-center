@@ -23,7 +23,7 @@ def main():
         title = "ACC · Confronto simulato"
         # Observe rendered SwiftUI rows in the isolated copy only.
         for anchor, action in [
-            ('.foregroundColor(field.differs ? .accentColor : .secondary)', 'observe(field)'),
+            ('.accessibilityAddTraits(.isHeader)', 'observe(field)'),
             ('Text(verbatim: error.title).foregroundColor(.red)', 'failure = error'),
         ]:
             if source.count(anchor) != 1:
