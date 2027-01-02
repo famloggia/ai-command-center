@@ -194,6 +194,8 @@ struct NoteStore {
         defer { withExtendedLifetime(scan) {} }
         let prefix = key(name)
         var draft = Draft()
+        let decoder = JSONDecoder()
+        var buffer = [UInt8](repeating: 0, count: 32769)
         while true {
             if job?.isCancelled == true { throw Failure.unavailable }
             let next = draft.revision + 1
@@ -208,10 +210,10 @@ struct NoteStore {
             guard fstat(fd, &info) == 0, info.st_mode & S_IFMT == S_IFREG,
                   info.st_uid == getuid(), info.st_nlink == 1, info.st_mode & 0o077 == 0,
                   info.st_size > 0, info.st_size <= 32768 else { throw Failure.unsafe }
-            let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: false)
-            guard let data = try handle.read(upToCount: 32769), data.count == info.st_size
-            else { throw Failure.unsafe }
-            var note = try JSONDecoder().decode(Note.self, from: data)
+            // The extra byte detects growth since fstat. Reject short reads too.
+            let count = buffer.withUnsafeMutableBytes { Darwin.read(fd, $0.baseAddress, $0.count) }
+            guard count == info.st_size else { throw Failure.unsafe }
+            var note = try decoder.decode(Note.self, from: Data(buffer.prefix(count)))
             guard note.validationError == nil else { throw ReadProblem.invalid }
             let action = note.change?.kind == .completed ? draft.saved.nextAction : note.nextAction
             visit?(HistoryEntry(id: next, change: note.change, action: action, due: note.due))
@@ -305,44 +307,70 @@ final class Notebook: ObservableObject {
         catch { problems[index] = ReadProblem(error) }
     }
 
-    func save(_ index: Int, name: String) {
-        guard problems[index] == nil, var draft = drafts[index], draft.dirty,
-              draft.edit.validationError == nil else { return }
-        do { draft = try store.save(draft, for: name) }
-        catch NoteStore.Failure.conflict {
-            problems[index] = .changed
-            draft.message = "Altra versione presente. Copia la bozza prima di riaprire."
-        } catch {
-            problems[index] = ReadProblem(error)
-            draft.message = "Salvataggio non riuscito. Bozza in memoria."
-        }
-        drafts[index] = draft
+    @Published private(set) var writing: Int?
+
+    func save(_ index: Int, name: String, completion: ((Bool) -> Void)? = nil) {
+        guard writing == nil, problems[index] == nil, let draft = drafts[index], draft.dirty,
+              draft.edit.validationError == nil else { completion?(false); return }
+        persist(draft, at: index, name: name, change: Change(kind: .manual, time: Date()), completion: completion)
     }
 
-    func quick(_ kind: ChangeKind, at index: Int, name: String, action: String = "", now: Date = Date()) {
-        guard problems[index] == nil, var original = drafts[index], !original.dirty, original.saved.phase != .finished else { return }
+    func quick(_ kind: ChangeKind, at index: Int, name: String, action: String = "",
+               now: Date = Date(), completion: ((Bool) -> Void)? = nil) {
+        guard writing == nil, problems[index] == nil, let original = drafts[index],
+              !original.dirty, original.saved.phase != .finished else { completion?(false); return }
         var update = original
         switch kind {
-        case .manual: return
+        case .manual: completion?(false); return
         case .completed:
-            guard update.saved.hasAction else { return }
+            guard update.saved.hasAction else { completion?(false); return }
             update.edit.nextAction = nil
         case .postponed:
-            guard let tomorrow = update.saved.tomorrow(from: now) else { return }
+            guard let tomorrow = update.saved.tomorrow(from: now) else { completion?(false); return }
             update.edit.due = tomorrow
         case .planned:
             update.edit.nextAction = action.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard update.edit.hasAction else { return }
+            guard update.edit.hasAction else { completion?(false); return }
         }
-        guard update.dirty, update.edit.validationError == nil else { return }
-        do {
-            var result = try store.save(update, for: name, change: Change(kind: kind, time: now))
-            result.message = kind == .postponed ? "Rimandata a domani" : kind.title + " · Salvata"
-            drafts[index] = result
-        } catch {
-            problems[index] = ReadProblem(error)
-            original.message = "Azione non salvata. Riapri la finestra e verifica la scheda."
-            drafts[index] = original
+        guard update.dirty, update.edit.validationError == nil else { completion?(false); return }
+        persist(update, at: index, name: name, change: Change(kind: kind, time: now), completion: completion)
+    }
+
+    private func persist(_ update: Draft, at index: Int, name: String, change: Change,
+                         completion: ((Bool) -> Void)?) {
+        let archive = store
+        let submitted = drafts[index]?.edit
+        let write = { Result { try archive.save(update, for: name, change: change) } }
+        func finish(_ result: Result<Draft, Error>) -> Bool {
+            switch result {
+            case .success(var saved):
+                if change.kind != .manual {
+                    saved.message = change.kind == .postponed ? "Rimandata a domani" : change.kind.title + " · Salvata"
+                }
+                if let latest = drafts[index]?.edit, latest != submitted {
+                    saved.edit = latest
+                    saved.message = "Modifiche successive in bozza."
+                }
+                drafts[index] = saved
+                return true
+            case .failure(let error):
+                problems[index] = ReadProblem(error)
+                drafts[index]?.message = change.kind == .manual ?
+                    "Salvataggio non riuscito. Bozza in memoria." :
+                    "Azione non salvata. Riapri la finestra e verifica la scheda."
+                return false
+            }
+        }
+        // Synchronous probes use the same validation and reconciliation as the UI.
+        guard let completion = completion else { _ = finish(write()); return }
+        writing = index
+        DispatchQueue.global(qos: .userInitiated).async {
+            let result = write()
+            DispatchQueue.main.async {
+                let success = finish(result)
+                self.writing = nil
+                completion(success)
+            }
         }
     }
 }
@@ -683,15 +711,15 @@ struct QuickActions: View {
 
     var body: some View {
         HStack {
-            Button("Azione completata") { book.quick(.completed, at: index, name: name) }
+            Button("Azione completata") { book.quick(.completed, at: index, name: name) { _ in } }
                 .disabled(!draft.saved.hasAction)
                 .help("Registra l’azione nello storico. Stato e scadenza del progetto restano invariati.")
-            Button("Rimanda a domani") { book.quick(.postponed, at: index, name: name) }
+            Button("Rimanda a domani") { book.quick(.postponed, at: index, name: name) { _ in } }
                 .disabled(draft.saved.tomorrow(from: today) == nil)
                 .help("Imposta domani senza anticipare una data futura.")
             Button("Nuova prossima azione") { failed = false; planning = true }
         }
-        .disabled(draft.dirty)
+        .disabled(draft.dirty || book.writing != nil)
         .sheet(isPresented: $planning) {
             VStack(alignment: .leading, spacing: 14) {
                 Text("Nuova prossima azione").font(.headline)
@@ -705,17 +733,16 @@ struct QuickActions: View {
                     Spacer()
                     Button("Annulla") { text = ""; planning = false }
                     Button("Salva azione") {
-                        book.quick(.planned, at: index, name: name, action: value)
-                        if book.drafts[index]?.saved.nextAction == value {
-                            text = ""
-                            planning = false
-                        } else { failed = true }
+                        book.quick(.planned, at: index, name: name, action: value) { success in
+                            if success { text = ""; planning = false }
+                            else { failed = true }
+                        }
                     }.disabled(value.isEmpty || value.utf8.count > Note.maxActionBytes || value == draft.saved.nextAction)
                 }
                 if failed, let message = book.drafts[index]?.message {
                     Text(verbatim: message).foregroundColor(.red)
                 }
-            }.padding(24).frame(width: 460)
+            }.disabled(book.writing != nil).padding(24).frame(width: 460)
         }
     }
 }
@@ -751,7 +778,7 @@ struct ProjectCard: View {
                             }
                         }
                     } else { historyReader.cancel() }
-                }
+                }.disabled(book.writing != nil)
                 Button("Chiudi scheda") { historyReader.cancel(); close() }
             }
             ScrollView {
@@ -777,9 +804,9 @@ struct ProjectCard: View {
                         book.drafts[index] = updated
                     }
                 ), dirty: draft.dirty, message: book.problems[index] == nil ? draft.message : "Copia le modifiche prima di riaprire.",
-                   canSave: book.problems[index] == nil) {
-                    book.save(index, name: name)
-                }
+                   canSave: book.problems[index] == nil && book.writing == nil) {
+                    book.save(index, name: name) { _ in }
+                }.disabled(book.writing == index)
             } else if book.unavailable.contains(index) {
                 Text("Archivio non disponibile. Scheda protetta da modifiche.").foregroundColor(.red)
             }
@@ -1244,7 +1271,7 @@ struct Projects: View {
                 Label("Cartelle in sola lettura", systemImage: "lock.fill").foregroundColor(.secondary)
                 Button(action: openActivity) {
                     Label("Attività", systemImage: "clock")
-                }.disabled(dashboardRetry.current != nil)
+                }.disabled(dashboardRetry.current != nil || book.writing != nil)
                 Button(action: { model.showToday.toggle() }) {
                     Label(model.showToday ? "Dashboard" : "Oggi",
                           systemImage: model.showToday ? "list.bullet" : "calendar")
@@ -1252,7 +1279,7 @@ struct Projects: View {
             }
             if !book.problems.isEmpty {
                 ReadDiagnostics(names: model.names, problems: book.problems,
-                                busy: dashboardRetry.current != nil, retry: retryCard)
+                                busy: dashboardRetry.current != nil || book.writing != nil, retry: retryCard)
             }
             if model.showToday {
                 HStack {
@@ -1315,7 +1342,7 @@ struct Projects: View {
                     Text("Seleziona un progetto per vedere la scheda.").foregroundColor(.secondary)
                 }
             }
-            Text(book.drafts.values.contains(where: { $0.dirty }) ?
+            Text(book.writing != nil ? "Salvataggio in corso…" : book.drafts.values.contains(where: { $0.dirty }) ?
                 "Bozze non salvate. Cerca le righe con la matita." :
                 "Per aggiornare l’elenco, chiudi e riapri la finestra.").font(.callout).foregroundColor(.secondary)
         }
@@ -1325,6 +1352,7 @@ struct Projects: View {
 final class Delegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     var book: Notebook?
     func windowShouldClose(_ sender: NSWindow) -> Bool {
+        guard book?.writing == nil else { return false }
         guard book?.drafts.values.contains(where: { $0.dirty }) == true else { return true }
         let alert = NSAlert()
         alert.messageText = "Ci sono modifiche non salvate."
@@ -1334,6 +1362,7 @@ final class Delegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         return alert.runModal() == .alertSecondButtonReturn
     }
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard book?.writing == nil else { return .terminateCancel }
         guard let current = sender.windows.first(where: { $0.isVisible && $0.delegate === self })
         else { return .terminateNow }
         return windowShouldClose(current) ? .terminateNow : .terminateCancel

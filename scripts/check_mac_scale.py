@@ -6,17 +6,17 @@ import tempfile
 
 
 def main():
-    if sys.platform != "darwin" or sys.argv[1:] not in ([], ["--mixed"]):
+    if sys.platform != "darwin" or sys.argv[1:] not in ([], ["--mixed"], ["--saves"]):
         return 2
     root = Path(__file__).resolve().parents[1]
     source = (root / "scripts/mac_projects.swift").read_text()
     window = source[source.index("let app ="):source.index("let store: NoteStore\nif check")]
     mount = source[source.index("let book = Notebook(store: store)"):
                    source.index("if check {\n    DispatchQueue")]
-    mixed = sys.argv[1:] == ["--mixed"]
-    test = (root / ("tests/mac_mixed.swift" if mixed else "tests/mac_scale.swift")).read_text()
+    mode = sys.argv[1][2:] if len(sys.argv) > 1 else "scale"
+    test = (root / f"tests/mac_{mode}.swift").read_text()
     controls = (root / "tests/mac_archive_controls.swift").read_text()
-    title = "ACC · Archivi disomogenei simulati" if mixed else "ACC · 10 000 attività simulate"
+    title = "ACC · Archivi disomogenei simulati" if mode == "mixed" else "ACC · 10 000 attività simulate"
     program = "\n".join([
         source[:source.index("let check =")],
         window.replace("AI Command Center · Personale", title),
@@ -28,7 +28,7 @@ def main():
     script = work / "scale.swift"
     script.write_text(program)
     for run in range(3):
-        archive = work / (f"mixed-{run}" if mixed else "notes")
+        archive = work / (f"notes-{run}" if mode != "scale" else "notes")
         result = subprocess.run(["/usr/bin/swift", str(script), str(archive), str(run)],
                                 stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                                 stderr=subprocess.PIPE, text=True, timeout=90)
@@ -37,7 +37,7 @@ def main():
         if "reentrant operation" in result.stderr:
             raise SystemExit("STOP reentrant table update")
         print(result.stdout, flush=True)
-        if result.returncode or not result.stdout.endswith("PASS mixed\n" if mixed else "PASS scale\n"):
+        if result.returncode or not result.stdout.endswith(f"PASS {mode}\n"):
             raise SystemExit(f"STOP scale run {run + 1} ({result.returncode})")
     return 0
 
