@@ -165,7 +165,7 @@ struct NoteStore {
             guard let data = try handle.read(upToCount: 32769), data.count == info.st_size
             else { throw Failure.unsafe }
             var note = try JSONDecoder().decode(Note.self, from: data)
-            guard note.validationError == nil else { throw Failure.unsafe }
+            guard note.validationError == nil else { throw ReadProblem.invalid }
             let action = note.change?.kind == .completed ? draft.saved.nextAction : note.nextAction
             visit?(HistoryEntry(id: next, change: note.change, action: action, due: note.due))
             note.change = nil
@@ -193,21 +193,55 @@ struct NoteStore {
     }
 }
 
+enum ReadProblem: String, Error {
+    case invalid = "Revisione non valida"
+    case unsafe = "Formato o accesso non sicuro"
+    case inaccessible = "Lettura non riuscita"
+    case changed = "Versioni mancanti o cambiate"
+
+    init(_ error: Error) {
+        switch error {
+        case is DecodingError: self = .invalid
+        case let detail as ReadProblem: self = detail
+        case NoteStore.Failure.unsafe: self = .unsafe
+        default: self = .inaccessible
+        }
+    }
+}
+
 final class Notebook: ObservableObject {
     let store: NoteStore
     @Published var drafts: [Int: Draft] = [:]
-    @Published var unavailable = Set<Int>()
+    @Published var problems = [Int: ReadProblem]()
+    var unavailable: Set<Int> { Set(problems.keys) }
+
+    // Only reconcile failed cards. The editor may have changed during the read.
+    func recover(_ index: Int, from latest: Draft) {
+        if let previous = drafts[index] {
+            let unchanged = latest.revision == previous.revision && latest.saved == previous.saved
+            guard unchanged || (!previous.dirty && latest.revision > previous.revision) else {
+                problems[index] = .changed
+                return
+            }
+            if previous.dirty {
+                problems[index] = nil
+                return
+            }
+        }
+        drafts[index] = latest
+        problems[index] = nil
+    }
 
     init(store: NoteStore) { self.store = store }
 
     func load(_ index: Int, name: String) {
         guard drafts[index] == nil else { return }
         do { drafts[index] = try store.load(name) }
-        catch { unavailable.insert(index) }
+        catch { problems[index] = ReadProblem(error) }
     }
 
     func save(_ index: Int, name: String) {
-        guard var draft = drafts[index], draft.dirty else { return }
+        guard problems[index] == nil, var draft = drafts[index], draft.dirty else { return }
         do { draft = try store.save(draft, for: name) }
         catch NoteStore.Failure.conflict {
             draft.message = "Altra versione presente. Copia la bozza prima di riaprire."
@@ -216,7 +250,7 @@ final class Notebook: ObservableObject {
     }
 
     func quick(_ kind: ChangeKind, at index: Int, name: String, action: String = "", now: Date = Date()) {
-        guard var original = drafts[index], !original.dirty, original.saved.phase != .finished else { return }
+        guard problems[index] == nil, var original = drafts[index], !original.dirty, original.saved.phase != .finished else { return }
         var update = original
         switch kind {
         case .manual: return
@@ -246,6 +280,7 @@ struct NoteEditor: View {
     @Binding var note: Note
     let dirty: Bool
     let message: String
+    var canSave = true
     let save: () -> Void
 
     var body: some View {
@@ -285,7 +320,7 @@ struct NoteEditor: View {
                 }
                 Spacer()
                 Button("Salva sul Mac", action: save)
-                    .disabled(!dirty || note.validationError != nil)
+                    .disabled(!canSave || !dirty || note.validationError != nil)
             }
         }
     }
@@ -636,8 +671,13 @@ struct ProjectCard: View {
                         let project = name
                         rows = nil
                         historyReader.start(total: 1, read: { job in
-                            try? store.history(project, job: job)
-                        }) { rows = $0 }
+                            Result { try store.history(project, job: job) }
+                        }) { result in
+                            switch result {
+                            case .success(let entries): rows = entries
+                            case .failure(let error): book.problems[index] = ReadProblem(error)
+                            }
+                        }
                     } else { historyReader.cancel() }
                 }
                 Button("Chiudi scheda") { historyReader.cancel(); close() }
@@ -654,6 +694,7 @@ struct ProjectCard: View {
             } else if let draft = book.drafts[index] {
                 if let today = today {
                     QuickActions(book: book, index: index, name: name, draft: draft, today: today)
+                        .disabled(book.problems[index] != nil)
                 }
                 NoteEditor(note: Binding(
                     get: { book.drafts[index]?.edit ?? draft.edit },
@@ -663,7 +704,8 @@ struct ProjectCard: View {
                         updated.message = ""
                         book.drafts[index] = updated
                     }
-                ), dirty: draft.dirty, message: draft.message) {
+                ), dirty: draft.dirty, message: book.problems[index] == nil ? draft.message : "Copia le modifiche prima di riaprire.",
+                   canSave: book.problems[index] == nil) {
                     book.save(index, name: name)
                 }
             } else if book.unavailable.contains(index) {
@@ -675,6 +717,9 @@ struct ProjectCard: View {
                 .font(.callout).foregroundColor(.secondary)
         }.padding(14).background(Color.accentColor.opacity(0.08))
             .cornerRadius(12)
+            .onReceive(book.$problems.dropFirst()) { issues in
+                if issues[index] == nil && rows == nil && historyReader.current == nil { historyVisible = false }
+            }
             .onDisappear { historyReader.cancel() }
     }
 }
@@ -746,18 +791,39 @@ struct ActivityItem: Identifiable {
 struct ActivityLog {
     static let allTypes = "Tutti i tipi"
     private(set) var items: [ActivityItem] = []
-    private(set) var unavailable = 0
+    private(set) var problems = [Int: ReadProblem]()
+    private(set) var latest = [Int: Draft]()
+    var unavailable: Int { problems.count }
 
     init(names: [String], store: NoteStore, job: Progress? = nil) {
-        for name in names {
+        for (index, name) in names.enumerated() {
             if job?.isCancelled == true { return }
-            do {
-                let rows = try store.history(name, job: job)
-                items.append(contentsOf: rows.map { ActivityItem(project: name, row: $0) })
-            } catch { unavailable += 1 }
+            read(index, name: name, store: store, job: job)
             job?.completedUnitCount += 1
         }
-        if job?.isCancelled == true { return }
+        if job?.isCancelled != true { sortItems() }
+    }
+
+    private mutating func read(_ index: Int, name: String, store: NoteStore, job: Progress?) {
+        do {
+            var rows = [ActivityItem]()
+            latest[index] = try store.load(name, job: job) {
+                rows.append(ActivityItem(project: name, row: $0))
+            }
+            items.append(contentsOf: rows)
+            problems[index] = nil
+        } catch { problems[index] = ReadProblem(error) }
+    }
+
+    func retry(_ index: Int, name: String, store: NoteStore, job: Progress) -> Self {
+        guard problems[index] != nil else { return self }
+        var copy = self
+        copy.read(index, name: name, store: store, job: job)
+        if !job.isCancelled && copy.problems[index] == nil { copy.sortItems() }
+        return copy
+    }
+
+    private mutating func sortItems() {
         items.sort { a, b in
             switch (a.row.change?.time, b.row.change?.time) {
             case let (x?, y?) where x != y: return x > y
@@ -787,7 +853,44 @@ struct ActivityLog {
     }
 }
 
+struct ReadDiagnostics: View {
+    let names: [String]
+    let problems: [Int: ReadProblem]
+    let busy: Bool
+    let retry: (Int) -> Void
+    @State private var selected = -1
+    @State private var attempted: Int?
+
+    var body: some View {
+        let keys = problems.keys.sorted()
+        if let index = problems[selected] == nil ? keys.first : selected,
+           let issue = problems[index] {
+            HStack(spacing: 10) {
+                Image(systemName: "exclamationmark.triangle.fill").foregroundColor(.orange)
+                Picker("Progetti con errori (\(keys.count))", selection: Binding(
+                    get: { index }, set: { selected = $0 }
+                )) {
+                    ForEach(keys, id: \.self) { Text(verbatim: names[$0]) }
+                }.labelsHidden().frame(maxWidth: 280).help(names[index]).disabled(busy)
+                Spacer(minLength: 0)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(attempted == index && !busy ? "Problema persistente" : "Lettura parziale · \(keys.count)")
+                        .font(.caption).foregroundColor(.secondary)
+                    Text(verbatim: issue.rawValue).font(.callout).layoutPriority(1)
+                }
+                Button(busy ? "Lettura…" : "Riprova") {
+                    attempted = index
+                    retry(index)
+                }.disabled(busy).fixedSize()
+            }.padding(7).background(Color.orange.opacity(0.09)).cornerRadius(8)
+        }
+    }
+}
+
 struct ActivityView: View {
+    let names: [String]
+    let busy: Bool
+    let retry: (Int) -> Void
     let log: ActivityLog
     let today: Date
     @State private var query = ""
@@ -831,7 +934,7 @@ struct ActivityView: View {
                 counter(.week)
             }
             if log.unavailable > 0 {
-                Label("Storico parziale. Schede non disponibili: \(log.unavailable)", systemImage: "exclamationmark.triangle")
+                ReadDiagnostics(names: names, problems: log.problems, busy: busy, retry: retry)
             }
             HStack {
                 TextField("Cerca per progetto o azione", text: resetting($query))
@@ -924,17 +1027,17 @@ final class ArchiveReader: ObservableObject {
         let store = book.store
         start(total: names.count, read: { job in
             var drafts = [Int: Draft]()
-            var unavailable = Set<Int>()
+            var problems = [Int: ReadProblem]()
             for (index, name) in names.enumerated() {
                 if job.isCancelled { break }
                 do { drafts[index] = try store.load(name, job: job) }
-                catch { unavailable.insert(index) }
+                catch { problems[index] = ReadProblem(error) }
                 job.completedUnitCount += 1
             }
-            return (drafts, unavailable)
+            return (drafts, problems)
         }) { result in
             book.drafts = result.0
-            book.unavailable = result.1
+            book.problems = result.1
         }
     }
 }
@@ -965,13 +1068,50 @@ struct Projects: View {
     @ObservedObject var reader: ArchiveReader
     @State private var browsing = false
 
+    @StateObject private var dashboardRetry = ArchiveReader()
+    @State private var retrying = false
+
+    private func retryCard(_ index: Int) {
+        let name = model.names[index]
+        let store = book.store
+        dashboardRetry.start(total: 1, read: { job in
+            Result { try store.load(name, job: job) }
+        }) { result in
+            switch result {
+            case .success(let draft): book.recover(index, from: draft)
+            case .failure(let error): book.problems[index] = ReadProblem(error)
+            }
+        }
+    }
+
+    private func retryHistory(_ index: Int) {
+        guard let log = activity else { return }
+        let name = model.names[index]
+        let store = book.store
+        retrying = true
+        reader.start(total: 1, read: { job in
+            log.retry(index, name: name, store: store, job: job)
+        }) { updated in
+            retrying = false
+            activity = updated
+            if let draft = updated.latest[index] { book.recover(index, from: draft) }
+            else { book.problems[index] = updated.problems[index] }
+        }
+    }
+
     private func openActivity() {
         let names = model.names
         let store = book.store
         browsing = true
         reader.start(total: names.count, read: { job in
             ActivityLog(names: names, store: store, job: job)
-        }) { activity = $0 }
+        }) { updated in
+            activity = updated
+            for index in book.unavailable {
+                if let draft = updated.latest[index] { book.recover(index, from: draft) }
+            }
+            book.problems.merge(updated.problems) { _, latest in latest }
+        }
     }
 
     @State private var activity: ActivityLog?
@@ -988,16 +1128,18 @@ struct Projects: View {
                     Button("Aggiorna", action: openActivity).disabled(reader.current != nil)
                     Button(model.showToday ? "Torna a Oggi" : "Dashboard") {
                         reader.cancel()
+                        retrying = false
                         browsing = false
                         activity = nil
                     }
                 }
-                if let job = reader.current {
+                if let job = reader.current, !retrying {
                     ReadIndicator(title: activity == nil ? "Caricamento attività" :
                         "Aggiornamento · dati precedenti visibili", job: job)
                 }
                 if let log = activity {
-                    ActivityView(log: log, today: model.today)
+                    ActivityView(names: model.names, busy: reader.current != nil, retry: retryHistory,
+                                 log: log, today: model.today)
                 } else { Spacer() }
             } else if let job = reader.current {
                 Text("I miei progetti").font(.largeTitle).bold()
@@ -1023,11 +1165,15 @@ struct Projects: View {
                 Label("Cartelle in sola lettura", systemImage: "lock.fill").foregroundColor(.secondary)
                 Button(action: openActivity) {
                     Label("Attività", systemImage: "clock")
-                }
+                }.disabled(dashboardRetry.current != nil)
                 Button(action: { model.showToday.toggle() }) {
                     Label(model.showToday ? "Dashboard" : "Oggi",
                           systemImage: model.showToday ? "list.bullet" : "calendar")
                 }
+            }
+            if !book.problems.isEmpty {
+                ReadDiagnostics(names: model.names, problems: book.problems,
+                                busy: dashboardRetry.current != nil, retry: retryCard)
             }
             if model.showToday {
                 HStack {
@@ -1035,10 +1181,6 @@ struct Projects: View {
                     Spacer()
                     Text(results.count == 1 ? "1 progetto" : "\(results.count) progetti").monospacedDigit()
                 }.foregroundColor(.secondary)
-                if !book.unavailable.isEmpty {
-                    Label("Alcune schede non disponibili sono escluse.", systemImage: "exclamationmark.triangle")
-                        .font(.callout)
-                }
             } else {
                 DashboardSummary(model: model, counts: model.counts)
                 HStack {

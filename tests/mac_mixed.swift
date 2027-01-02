@@ -64,6 +64,30 @@ func checkDrafts() {
               draft.revision == sizes[i], draft.saved.phase == .active else { exit(24) }
     }
 }
+// Only the fixture writer completes an interrupted synthetic write. The UI
+// never modifies the archive. Compare all bytes again after clicking retry.
+let fromDashboard = CommandLine.arguments[2] == "1"
+var expectedFiles = before
+func completeFixture() {
+    guard (try? snapshot()) == before else { exit(31) }
+    let note = Note(description: "Ripristinata", phase: .active, priority: .high)
+    guard let data = try? JSONEncoder().encode(note), data.first == 123 else { exit(32) }
+    let file = open(nextPath(2), O_WRONLY | O_APPEND | O_NOFOLLOW)
+    guard file >= 0 else { exit(33) }
+    let handle = FileHandle(fileDescriptor: file, closeOnDealloc: false)
+    do { try handle.write(contentsOf: data.dropFirst()) } catch { exit(39) }
+    close(file)
+    expectedFiles[store.key(names[2]) + ".8"] = data
+}
+func retry(_ index: Int) {
+    let control = menu(names[index])
+    guard control.title == names[index] else { exit(34) }
+    let frame = control.convert(control.bounds, to: nil)
+    clickAt(root.bounds.width - 60, root.bounds.height - frame.midY)
+}
+var notices = 0
+let observation = book.$problems.sink { _ in notices += 1 }
+var previousNotices = 0
 let steps: [(String, Int, () -> Void)] = [
     ("startup", 6, {}),
     ("filtered dashboard", 2, {
@@ -89,16 +113,37 @@ let steps: [(String, Int, () -> Void)] = [
         guard mkdir(nextPath(4), 0o700) == 0 else { exit(26) }
         clickAt(root.bounds.width - 160, 36)
     }),
+    ("select fault", 2, {
+        guard book.problems == [2: .invalid, 4: .unsafe] else { exit(35) }
+        choose(names[4])
+    }),
+    ("persistent fault", 2, {
+        previousNotices = notices
+        retry(4)
+    }),
+    ("select interrupted write", 2, {
+        guard notices > previousNotices, book.problems[4] == .unsafe else { exit(36) }
+        checkDrafts()
+        checkFilters()
+        choose(names[2])
+    }),
+    ("recover history or defer", fromDashboard ? 2 : 9, {
+        if !fromDashboard { completeFixture(); retry(2) }
+    }),
     ("return", 2, {
         checkFilters()
         checkDrafts()
         clickAt(root.bounds.width - 60, 36)
+    }),
+    ("dashboard retry", 2, {
+        if fromDashboard { completeFixture(); retry(2) }
     })
 ]
 func waitForStep(_ index: Int, until: Date) {
     let (label, count, _) = steps[index]
     guard Date() < until else { print("timeout", label, tableCount()); exit(27) }
     if reader.current != nil || tableCount() != count ||
+       (label == "dashboard retry" && book.problems[2] != nil) ||
        (label == "filtered history" && pages(2) == nil) {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.02) { waitForStep(index, until: until) }
         return
@@ -122,10 +167,19 @@ func waitForStep(_ index: Int, until: Date) {
           (try? store.load(names[1]))?.saved == book.drafts[1]?.saved,
           (try? store.load(names[4])) == nil else { exit(28) }
     let final = ActivityLog(names: names, store: store)
-    guard final.unavailable == 2, final.items.count == 5004,
+    guard book.problems == [4: .unsafe], book.drafts[2]?.revision == 8,
+          final.unavailable == 1, final.items.count == 5012,
           final.matches("Verifica", period: .today, type: ChangeKind.planned.title,
-                        today: now).map(\.project) == [names[5], names[5]] else { exit(29) }
-    guard (try? snapshot()) == before else { exit(30) }
+                        today: now).count == 9 else { exit(29) }
+    guard (try? snapshot()) == expectedFiles else { exit(30) }
+    guard let saved = book.drafts[4] else { exit(40) }
+    book.recover(4, from: Draft(saved: saved.saved, edit: saved.saved, revision: saved.revision + 1))
+    guard book.problems[4] == .changed else { exit(37) }
+    checkDrafts()
+    book.recover(4, from: Draft(saved: saved.saved, edit: saved.saved, revision: saved.revision))
+    guard book.problems[4] == nil else { exit(38) }
+    checkDrafts()
+    print("PASS targeted retry, persistent error, conflict and unchanged drafts")
     print("PASS mixed")
     exit(0)
 }
