@@ -149,27 +149,123 @@ struct NoteEditor: View {
     }
 }
 
-// IDs always refer to the original snapshot, even when the list is filtered.
+enum ProjectOrder: String, CaseIterable {
+    case name = "Nome A–Z", reverse = "Nome Z–A", priority = "Priorità", phase = "Stato"
+}
+
+// IDs stay tied to the initial alphabetical snapshot, including after sorting.
 final class ProjectList: ObservableObject {
     let names: [String]
-    @Published var query = "" {
-        didSet {
-            if selection != nil && selectedName == nil { selection = nil }
-        }
-    }
+    let book: Notebook
+    static let allPhases = "Tutti gli stati"
+    static let allPriorities = "Tutte le priorità"
+    @Published var query = "" { didSet { reconcile() } }
+    @Published var phase = allPhases { didSet { reconcile() } }
+    @Published var priority = allPriorities { didSet { reconcile() } }
+    @Published var order = ProjectOrder.name
     @Published var selection: Int?
 
-    init(names: [String]) { self.names = names }
-
-    private func matches(_ index: Int) -> Bool {
-        query.isEmpty || names[index].localizedCaseInsensitiveContains(query)
+    init(names: [String], book: Notebook) {
+        self.names = names
+        self.book = book
+        for index in names.indices { book.load(index, name: names[index]) }
     }
 
-    var results: [Int] { names.indices.filter(matches) }
+    func reset() {
+        query = ""
+        phase = Self.allPhases
+        priority = Self.allPriorities
+        order = .name
+    }
+
+    func reconcile() {
+        if selection != nil && selectedName == nil { selection = nil }
+    }
+
+    // Editing a draft must not move or hide its own row.
+    private func matches(_ index: Int) -> Bool {
+        let saved = book.drafts[index]?.saved
+        return (query.isEmpty || names[index].localizedCaseInsensitiveContains(query))
+            && (phase == Self.allPhases || saved?.phase.rawValue == phase)
+            && (priority == Self.allPriorities || saved?.priority.rawValue == priority)
+    }
+
+    private func rank(_ index: Int) -> Int {
+        guard let saved = book.drafts[index]?.saved else { return 99 }
+        switch order {
+        case .priority:
+            switch saved.priority {
+            case .high: return 0
+            case .normal: return 1
+            case .low: return 2
+            case .unset: return 3
+            }
+        case .phase:
+            switch saved.phase {
+            case .active: return 0
+            case .planned: return 1
+            case .paused: return 2
+            case .finished: return 3
+            case .unset: return 4
+            }
+        default: return 0
+        }
+    }
+
+    var results: [Int] {
+        let rows = names.indices.filter(matches)
+        switch order {
+        case .name: return rows
+        case .reverse: return rows.reversed()
+        case .priority, .phase:
+            return rows.sorted { (rank($0), $0) < (rank($1), $1) }
+        }
+    }
 
     var selectedName: String? {
         guard let index = selection, names.indices.contains(index), matches(index) else { return nil }
         return names[index]
+    }
+}
+
+struct DashboardFilters: View {
+    @ObservedObject var model: ProjectList
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Picker("Filtra per stato", selection: $model.phase) {
+                ForEach([ProjectList.allPhases] + Phase.allCases.map(\.rawValue), id: \.self) {
+                    Text(verbatim: $0)
+                }
+            }.labelsHidden().help("Filtra per stato")
+            Picker("Filtra per priorità", selection: $model.priority) {
+                ForEach([ProjectList.allPriorities] + Priority.allCases.map(\.rawValue), id: \.self) {
+                    Text(verbatim: $0)
+                }
+            }.labelsHidden().help("Filtra per priorità")
+            Picker("Ordina", selection: $model.order) {
+                ForEach(ProjectOrder.allCases, id: \.self) { Text(verbatim: $0.rawValue) }
+            }
+            Button("Reimposta") { model.reset() }
+        }
+    }
+}
+
+struct SavedValues: View {
+    let saved: Note?
+    var body: some View {
+        if let note = saved {
+            Text(verbatim: note.phase.rawValue)
+                .font(.callout).frame(width: 105, alignment: .leading)
+            HStack(spacing: 5) {
+                Image(systemName: note.priority == .high ? "flag.fill" : "flag")
+                    .foregroundColor(note.priority == .high ? .orange : .secondary)
+                Text(verbatim: note.priority.rawValue)
+            }.font(.callout).frame(width: 110, alignment: .leading)
+        } else {
+            Label("Scheda non disponibile", systemImage: "exclamationmark.triangle")
+                .foregroundColor(.secondary)
+        }
     }
 }
 
@@ -210,7 +306,6 @@ struct ProjectCard: View {
                 .font(.callout).foregroundColor(.secondary)
         }.padding(14).background(Color.accentColor.opacity(0.08))
             .cornerRadius(12)
-            .onAppear { book.load(index, name: name) }
     }
 }
 
@@ -220,24 +315,31 @@ struct Projects: View {
 
     var body: some View {
         let results = model.results
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 9) {
             HStack {
                 Text("I miei progetti").font(.largeTitle).bold()
                 Spacer()
                 Label("Cartelle in sola lettura", systemImage: "lock.fill").foregroundColor(.secondary)
             }
-            Text("Cartelle in ~/Projects · Elenco locale all’apertura").foregroundColor(.secondary)
+            Text("Stato e priorità salvati sul Mac").foregroundColor(.secondary)
             HStack {
                 Image(systemName: "magnifyingglass")
                 TextField("Cerca per nome", text: $model.query)
                 Text("\(results.count) di \(model.names.count)").monospacedDigit()
             }
+            DashboardFilters(model: model)
             if results.isEmpty {
                 Spacer()
-                Text(model.names.isEmpty ? "Nessuna cartella visibile in Projects." : "Nessun risultato. Prova un altro nome.")
+                Text(model.names.isEmpty ? "Nessuna cartella visibile in Projects." : "Nessun risultato. Premi Reimposta per rivedere tutto.")
                     .frame(maxWidth: .infinity)
                 Spacer()
             } else {
+                HStack(spacing: 12) {
+                    Text("Progetto")
+                    Spacer()
+                    Text("Stato").frame(width: 105, alignment: .leading)
+                    Text("Priorità").frame(width: 110, alignment: .leading)
+                }.font(.caption).foregroundColor(.secondary).padding(.horizontal, 12)
                 List(results, id: \.self, selection: $model.selection) { index in
                     HStack(spacing: 12) {
                         if book.drafts[index]?.dirty == true {
@@ -247,7 +349,9 @@ struct Projects: View {
                             Image(systemName: "folder.fill").foregroundColor(.accentColor)
                         }
                         Text(verbatim: model.names[index]).lineLimit(2).help(model.names[index])
-                    }.padding(.vertical, 6)
+                        Spacer(minLength: 0)
+                        SavedValues(saved: book.drafts[index]?.saved)
+                    }.padding(.vertical, 5)
                 }.listStyle(.inset).frame(minHeight: 100)
                 if let name = model.selectedName, let index = model.selection {
                     ProjectCard(name: name, index: index, book: book) { model.selection = nil }.id(index)
@@ -258,7 +362,8 @@ struct Projects: View {
             Text(book.drafts.values.contains(where: { $0.dirty }) ?
                 "Bozze non salvate. Cerca le righe con la matita." :
                 "Per aggiornare l’elenco, chiudi e riapri la finestra.").font(.callout).foregroundColor(.secondary)
-        }.padding(24).frame(minWidth: 570, minHeight: 650)
+        }.padding(20).frame(minWidth: 620, minHeight: 660)
+            .onChange(of: results) { _ in model.reconcile() }
     }
 }
 
@@ -319,6 +424,41 @@ func checkNotes(_ store: NoteStore) throws {
     print("PASS private revisions, isolation, conflict, size, link and corruption")
 }
 
+func checkDashboard(_ store: NoteStore) {
+    let records = Notebook(store: store)
+    let dashboard = ProjectList(names: ["Abete", "Acero", "Betulla", "Cedro", "Corrotto"], book: records)
+    guard records.unavailable.contains(4), dashboard.results == [0, 1, 2, 3, 4] else { exit(40) }
+    for (index, phase, priority) in [(0, Phase.paused, Priority.low), (1, .active, .high), (2, .active, .high)] {
+        records.drafts[index]?.edit = Note(phase: phase, priority: priority)
+        records.save(index, name: dashboard.names[index])
+    }
+    dashboard.selection = 2
+    dashboard.order = .priority
+    guard dashboard.results == [1, 2, 0, 3, 4], dashboard.selectedName == "Betulla" else { exit(41) }
+    dashboard.order = .reverse
+    guard dashboard.results == [4, 3, 2, 1, 0] else { exit(42) }
+    dashboard.phase = Phase.active.rawValue
+    dashboard.priority = Priority.high.rawValue
+    dashboard.query = "ACER"
+    guard dashboard.results == [1], dashboard.selection == nil else { exit(43) }
+    dashboard.selection = 1
+    records.drafts[1]?.edit.priority = .normal
+    guard dashboard.results == [1], dashboard.selectedName == "Acero" else { exit(44) }
+    records.save(1, name: dashboard.names[1])
+    dashboard.reconcile()
+    guard dashboard.results.isEmpty, dashboard.selection == nil else { exit(45) }
+    dashboard.reset()
+    dashboard.order = .priority
+    guard dashboard.results == [2, 1, 0, 3, 4] else { exit(46) }
+    dashboard.order = .phase
+    guard dashboard.results == [1, 2, 0, 3, 4] else { exit(47) }
+    dashboard.phase = Phase.unset.rawValue
+    guard dashboard.results == [3] else { exit(48) }
+    dashboard.reset()
+    guard dashboard.results == [0, 1, 2, 3, 4] else { exit(49) }
+    print("PASS saved filters, sort, ties, isolation, draft, reset and unavailable card")
+}
+
 let check = Array(CommandLine.arguments.dropFirst()) == ["--check-ui"]
 let names: [String]
 if check {
@@ -333,23 +473,24 @@ let app = NSApplication.shared
 let delegate = Delegate()
 app.delegate = delegate
 app.setActivationPolicy(.regular)
-let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 700, height: 710),
+let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 780, height: 740),
                       styleMask: [.titled, .closable, .miniaturizable, .resizable],
                       backing: .buffered, defer: false)
 window.isReleasedWhenClosed = false
 window.isRestorable = false
 window.sharingType = .none
 window.title = "AI Command Center · Personale"
-let model = ProjectList(names: names)
 let store: NoteStore
 if check {
     store = NoteStore(path: NSTemporaryDirectory() + "acc-test-" + UUID().uuidString)
     do { try checkNotes(store) } catch { exit(29) }
+    checkDashboard(store)
 } else {
     guard let home = getpwuid(getuid())?.pointee.pw_dir else { exit(1) }
     store = NoteStore(path: String(cString: home) + "/.ai-command-center-cards")
 }
 let book = Notebook(store: store)
+let model = ProjectList(names: names, book: book)
 delegate.book = book
 window.delegate = delegate
 let view = Projects(model: model, book: book)
