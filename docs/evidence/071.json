@@ -1,0 +1,17 @@
+{
+  "revision": "d733613d9a158d17471cdd0bc50588c7bef1fa54",
+  "scope": "synthetic-macos-folder-view",
+  "release_tests": 621,
+  "focused_subset": 5,
+  "swift_typecheck": true,
+  "synthetic_window_visible": true,
+  "filter_counts": [
+    3,
+    1,
+    0
+  ],
+  "personal_launch_tested": false,
+  "live_pilots": 0,
+  "accepted": false,
+  "release_published": false
+}
