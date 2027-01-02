@@ -703,14 +703,22 @@ struct AgendaRow: View {
 enum ActivityPeriod: String, CaseIterable {
     case all = "Sempre", today = "Oggi", week = "Ultimi 7 giorni", undated = "Senza data"
 
-    func includes(_ time: Date?, today: Date) -> Bool {
-        if self == .all { return true }
-        guard let time = time else { return self == .undated }
-        guard self != .undated else { return false }
-        let cal = Deadline.calendar
-        guard let days = cal.dateComponents([.day], from: cal.startOfDay(for: time),
-                                            to: cal.startOfDay(for: today)).day else { return false }
-        return days >= 0 && days < (self == .today ? 1 : 7)
+    // Resolve local midnight boundaries once per filter, including DST changes.
+    func predicate(today: Date) -> (Date?) -> Bool {
+        switch self {
+        case .all: return { _ in true }
+        case .undated: return { $0 == nil }
+        case .today, .week:
+            let cal = Deadline.calendar
+            let start = cal.startOfDay(for: today)
+            guard let lower = cal.date(byAdding: .day, value: self == .today ? 0 : -6, to: start),
+                  let upper = cal.date(byAdding: .day, value: 1, to: start)
+            else { return { _ in false } }
+            return { time in
+                guard let time = time else { return false }
+                return lower <= time && time < upper
+            }
+        }
     }
 }
 
@@ -744,14 +752,18 @@ struct ActivityLog {
     }
 
     func completed(_ period: ActivityPeriod, today: Date) -> Int {
-        items.filter { $0.row.change?.kind == .completed && period.includes($0.row.change?.time, today: today) }.count
+        let includes = period.predicate(today: today)
+        return items.reduce(into: 0) { count, item in
+            if let change = item.row.change, change.kind == .completed, includes(change.time) { count += 1 }
+        }
     }
 
     func matches(_ query: String, period: ActivityPeriod, type: String, today: Date) -> [ActivityItem] {
         let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        let includes = period.predicate(today: today)
         return items.filter { item in
             (type == Self.allTypes || item.title == type)
-                && period.includes(item.row.change?.time, today: today)
+                && includes(item.row.change?.time)
                 && (term.isEmpty || item.project.localizedCaseInsensitiveContains(term)
                     || item.row.action?.localizedCaseInsensitiveContains(term) == true)
         }
@@ -764,9 +776,19 @@ struct ActivityView: View {
     @State private var query = ""
     @State private var period = ActivityPeriod.all
     @State private var type = ActivityLog.allTypes
+    @State private var page = 0
+    private let pageSize = 120
+
+    private func resetting<T>(_ filter: Binding<T>) -> Binding<T> {
+        Binding(get: { filter.wrappedValue }, set: { value in
+            page = 0
+            filter.wrappedValue = value
+        })
+    }
 
     private func counter(_ range: ActivityPeriod) -> some View {
         Button(action: {
+            page = 0
             query = ""
             period = range
             type = ChangeKind.completed.title
@@ -783,6 +805,9 @@ struct ActivityView: View {
 
     var body: some View {
         let rows = log.matches(query, period: period, type: type, today: today)
+        let last = max(0, rows.count - 1) / pageSize
+        let offset = min(page, last) * pageSize
+        let visible = Array(rows.dropFirst(offset).prefix(pageSize))
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 counter(.today)
@@ -792,19 +817,20 @@ struct ActivityView: View {
                 Label("Storico parziale. Schede non disponibili: \(log.unavailable)", systemImage: "exclamationmark.triangle")
             }
             HStack {
-                TextField("Cerca per progetto o azione", text: $query)
+                TextField("Cerca per progetto o azione", text: resetting($query))
                 Text("\(rows.count) di \(log.items.count)").monospacedDigit()
             }
             HStack {
-                Picker("Periodo", selection: $period) {
+                Picker("Periodo", selection: resetting($period)) {
                     ForEach(ActivityPeriod.allCases, id: \.self) { Text(verbatim: $0.rawValue) }
                 }
-                Picker("Tipo", selection: $type) {
+                Picker("Tipo", selection: resetting($type)) {
                     ForEach([ActivityLog.allTypes] + ChangeKind.allCases.map(\.title) + ["Versione precedente"], id: \.self) {
                         Text(verbatim: $0)
                     }
                 }
                 Button("Reimposta") {
+                    page = 0
                     query = ""
                     period = .all
                     type = ActivityLog.allTypes
@@ -814,7 +840,18 @@ struct ActivityView: View {
                 Text(log.items.isEmpty ? "Nessuna attività disponibile." : "Nessuna attività corrisponde ai filtri.")
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                List(rows) { item in
+                if last > 0 {
+                    HStack {
+                        Button("Precedente") { page = min(page, last) - 1 }.disabled(page == 0)
+                        Picker("Pagina", selection: Binding(get: { min(page, last) }, set: { page = $0 })) {
+                            ForEach(0...last, id: \.self) { i in
+                                Text("\(i + 1) · \(i * pageSize + 1)–\(min(rows.count, (i + 1) * pageSize))")
+                            }
+                        }
+                        Button("Successiva") { page += 1 }.disabled(page >= last)
+                    }
+                }
+                List(visible) { item in
                     VStack(alignment: .leading, spacing: 5) {
                         HStack {
                             Text(verbatim: item.project).bold().lineLimit(1).help(item.project)
@@ -835,7 +872,7 @@ struct ActivityView: View {
                     }.padding(.vertical, 6)
                 }.listStyle(.inset)
                     // A fresh table avoids reentrant AppKit updates when a filter expands the list.
-                    .id(rows.map(\.id))
+                    .id(visible.map(\.id))
             }
         }
     }

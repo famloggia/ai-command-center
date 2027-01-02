@@ -83,6 +83,9 @@ per tutti i progetti presenti nell’elenco all’apertura, anche se li avevi
 nascosti con un filtro. Le più recenti sono in alto. Le revisioni senza data
 di registrazione sono in fondo e puoi trovarle con **Senza data**.
 
+- Oltre 120 risultati, usa **Precedente**, **Successiva** o il menu **Pagina**
+  per saltare direttamente a un intervallo. La ricerca e i filtri agiscono
+  sull’intero storico e riportano alla prima pagina.
 - Cerca il nome del progetto o una parte del testo dell’azione.
 - Combina **Periodo** e **Tipo** per vedere, ad esempio, le azioni completate
   negli ultimi sette giorni. Il periodo riguarda la data di registrazione
