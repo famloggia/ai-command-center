@@ -134,6 +134,25 @@ L’app protegge le modifiche bloccando il salvataggio e le azioni rapide
 sulla scheda interessata. Copia le modifiche prima di chiudere la finestra
 e confrontale con la versione salvata alla riapertura.
 
+### Se compare «Storico incompleto»
+
+Il messaggio indica la prima revisione mancante. Per esempio, se la scheda
+contiene le versioni 1 e 3, l’app segnala la 2. Le revisioni del progetto
+vengono escluse da **Attività** finché la sequenza resta incompleta.
+Le altre schede continuano a funzionare.
+
+Prima di salvare o applicare un’azione rapida, l’app ricontrolla lo storico
+e la versione da cui sei partito. Se il controllo fallisce, conserva la
+bozza in memoria e blocca la scrittura. Copia le modifiche prima di chiudere.
+Dopo il ripristino della versione originale, usa **Riprova**. Se nel frattempo
+è cambiata la base della bozza, confronta le modifiche prima di reinserirle.
+Non creare revisioni vuote per riempire i numeri mancanti.
+
+L’app può riconoscere una versione finale assente se la scheda aperta
+ne conosce già il numero. Alla riapertura, senza una versione successiva
+o un riferimento precedente, la perdita dell’ultima versione può passare
+inosservata.
+
 ### Come seguire le scadenze
 
 Azione e data sono facoltative e indipendenti. Le schede precedenti si aprono

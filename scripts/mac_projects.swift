@@ -139,22 +139,69 @@ struct NoteStore {
         SHA256.hash(data: Data(name.utf8)).map { String(format: "%02x", $0) }.joined()
     }
 
-    func history(_ name: String, job: Progress? = nil) throws -> [HistoryEntry] {
+    // Pin the validated directory for a batch. Enumerate names once, never
+    // follow entries, and never allocate according to an untrusted suffix.
+    final class Catalog {
+        let directory: Int32?
+        private(set) var highest = [String: Int]()
+
+        init(_ store: NoteStore, create: Bool = false, job: Progress? = nil) throws {
+            directory = try store.directory(create: create)
+            guard let dir = directory else { return }
+            let fd = openat(dir, ".", O_RDONLY | O_DIRECTORY | O_NOFOLLOW)
+            guard fd >= 0 else { throw Failure.unavailable }
+            guard let stream = fdopendir(fd) else {
+                close(fd)
+                throw Failure.unavailable
+            }
+            defer { closedir(stream) }
+            while true {
+                if job?.isCancelled == true { throw Failure.unavailable }
+                errno = 0
+                guard let entry = readdir(stream) else {
+                    if errno != 0 { throw Failure.unavailable }
+                    break
+                }
+                let length = Int(entry.pointee.d_namlen)
+                guard length >= 66 else { continue }
+                withUnsafeBytes(of: &entry.pointee.d_name) { bytes in
+                    guard bytes[64] == 46 else { return }
+                    let digits = bytes[65..<length]
+                    guard digits.first != 48, digits.allSatisfy({ (48...57).contains($0) }) else { return }
+                    let prefix = String(decoding: bytes.prefix(64), as: UTF8.self).lowercased()
+                    let number = Int(String(decoding: digits, as: UTF8.self)) ?? Int.max
+                    highest[prefix] = max(highest[prefix] ?? 0, number)
+                }
+            }
+        }
+
+        deinit { if let dir = directory { close(dir) } }
+    }
+
+    func history(_ name: String, job: Progress? = nil, minimum: Int = 0) throws -> [HistoryEntry] {
         var entries: [HistoryEntry] = []
-        _ = try load(name, job: job) { entries.append($0) }
+        _ = try load(name, job: job, minimum: minimum) { entries.append($0) }
         return entries.reversed()
     }
 
-    func load(_ name: String, job: Progress? = nil, visit: ((HistoryEntry) -> Void)? = nil) throws -> Draft {
-        guard let dir = try directory(create: false) else { return Draft() }
-        defer { close(dir) }
+    func load(_ name: String, job: Progress? = nil, catalog: Catalog? = nil,
+              minimum: Int = 0, visit: ((HistoryEntry) -> Void)? = nil) throws -> Draft {
+        let scan = try catalog ?? Catalog(self, job: job)
+        guard let dir = scan.directory else {
+            if minimum > 0 { throw ReadProblem.gap(1) }
+            return Draft()
+        }
+        defer { withExtendedLifetime(scan) {} }
         let prefix = key(name)
         var draft = Draft()
         while true {
             if job?.isCancelled == true { throw Failure.unavailable }
             let next = draft.revision + 1
             let fd = openat(dir, "\(prefix).\(next)", O_RDONLY | O_NOFOLLOW | O_NONBLOCK)
-            if fd < 0 && errno == ENOENT { return draft }
+            if fd < 0 && errno == ENOENT {
+                if max(minimum, scan.highest[prefix] ?? 0) >= next { throw ReadProblem.gap(next) }
+                return draft
+            }
             guard fd >= 0 else { throw Failure.unsafe }
             defer { close(fd) }
             var info = stat()
@@ -179,9 +226,15 @@ struct NoteStore {
         var record = draft.edit
         record.change = change
         let data = try JSONEncoder().encode(record)
-        guard draft.edit.validationError == nil, data.count <= 32768,
-              let dir = try directory(create: true) else { throw Failure.unavailable }
-        defer { close(dir) }
+        guard draft.edit.validationError == nil, data.count <= 32768 else { throw Failure.unavailable }
+        // Never reuse a dashboard snapshot for a write. Revalidate the whole
+        // chain and the editor's saved base before creating a new revision.
+        let scan = try Catalog(self, create: draft.revision == 0)
+        defer { withExtendedLifetime(scan) {} }
+        let current = try load(name, catalog: scan, minimum: draft.revision)
+        guard current.revision == draft.revision else { throw Failure.conflict }
+        guard current.saved == draft.saved else { throw ReadProblem.changed }
+        guard let dir = scan.directory else { throw Failure.unavailable }
         let next = draft.revision + 1
         let fd = openat(dir, "\(key(name)).\(next)", O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, 0o600)
         guard fd >= 0 else { throw errno == EEXIST ? Failure.conflict : Failure.unavailable }
@@ -193,16 +246,24 @@ struct NoteStore {
     }
 }
 
-enum ReadProblem: String, Error {
-    case invalid = "Revisione non valida"
-    case unsafe = "Formato o accesso non sicuro"
-    case inaccessible = "Lettura non riuscita"
-    case changed = "Versioni mancanti o cambiate"
+enum ReadProblem: Error, Equatable {
+    case gap(Int), invalid, unsafe, inaccessible, changed
+
+    var title: String {
+        switch self {
+        case .gap(let number): return "Storico incompleto · Manca la revisione \(number)"
+        case .invalid: return "Revisione non valida"
+        case .unsafe: return "Formato o accesso non sicuro"
+        case .inaccessible: return "Lettura non riuscita"
+        case .changed: return "Versioni mancanti o cambiate"
+        }
+    }
 
     init(_ error: Error) {
         switch error {
         case is DecodingError: self = .invalid
         case let detail as ReadProblem: self = detail
+        case NoteStore.Failure.conflict: self = .changed
         case NoteStore.Failure.unsafe: self = .unsafe
         default: self = .inaccessible
         }
@@ -218,6 +279,10 @@ final class Notebook: ObservableObject {
     // Only reconcile failed cards. The editor may have changed during the read.
     func recover(_ index: Int, from latest: Draft) {
         if let previous = drafts[index] {
+            guard latest.revision >= previous.revision else {
+                problems[index] = .gap(latest.revision + 1)
+                return
+            }
             let unchanged = latest.revision == previous.revision && latest.saved == previous.saved
             guard unchanged || (!previous.dirty && latest.revision > previous.revision) else {
                 problems[index] = .changed
@@ -241,11 +306,16 @@ final class Notebook: ObservableObject {
     }
 
     func save(_ index: Int, name: String) {
-        guard problems[index] == nil, var draft = drafts[index], draft.dirty else { return }
+        guard problems[index] == nil, var draft = drafts[index], draft.dirty,
+              draft.edit.validationError == nil else { return }
         do { draft = try store.save(draft, for: name) }
         catch NoteStore.Failure.conflict {
+            problems[index] = .changed
             draft.message = "Altra versione presente. Copia la bozza prima di riaprire."
-        } catch { draft.message = "Salvataggio non riuscito. Bozza in memoria." }
+        } catch {
+            problems[index] = ReadProblem(error)
+            draft.message = "Salvataggio non riuscito. Bozza in memoria."
+        }
         drafts[index] = draft
     }
 
@@ -270,6 +340,7 @@ final class Notebook: ObservableObject {
             result.message = kind == .postponed ? "Rimandata a domani" : kind.title + " · Salvata"
             drafts[index] = result
         } catch {
+            problems[index] = ReadProblem(error)
             original.message = "Azione non salvata. Riapri la finestra e verifica la scheda."
             drafts[index] = original
         }
@@ -669,9 +740,10 @@ struct ProjectCard: View {
                     if historyVisible {
                         let store = book.store
                         let project = name
+                        let minimum = book.drafts[index]?.revision ?? 0
                         rows = nil
                         historyReader.start(total: 1, read: { job in
-                            Result { try store.history(project, job: job) }
+                            Result { try store.history(project, job: job, minimum: minimum) }
                         }) { result in
                             switch result {
                             case .success(let entries): rows = entries
@@ -795,19 +867,24 @@ struct ActivityLog {
     private(set) var latest = [Int: Draft]()
     var unavailable: Int { problems.count }
 
-    init(names: [String], store: NoteStore, job: Progress? = nil) {
+    private let minimum: [Int: Int]
+
+    init(names: [String], store: NoteStore, job: Progress? = nil, minimum: [Int: Int] = [:]) {
+        self.minimum = minimum
+        let scan = Result { try NoteStore.Catalog(store, job: job) }
         for (index, name) in names.enumerated() {
             if job?.isCancelled == true { return }
-            read(index, name: name, store: store, job: job)
+            read(index, name: name, store: store, job: job, scan: scan)
             job?.completedUnitCount += 1
         }
         if job?.isCancelled != true { sortItems() }
     }
 
-    private mutating func read(_ index: Int, name: String, store: NoteStore, job: Progress?) {
+    private mutating func read(_ index: Int, name: String, store: NoteStore, job: Progress?,
+                               scan: Result<NoteStore.Catalog, Error>? = nil) {
         do {
             var rows = [ActivityItem]()
-            latest[index] = try store.load(name, job: job) {
+            latest[index] = try store.load(name, job: job, catalog: scan?.get(), minimum: minimum[index] ?? 0) {
                 rows.append(ActivityItem(project: name, row: $0))
             }
             items.append(contentsOf: rows)
@@ -876,7 +953,7 @@ struct ReadDiagnostics: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(attempted == index && !busy ? "Problema persistente" : "Lettura parziale · \(keys.count)")
                         .font(.caption).foregroundColor(.secondary)
-                    Text(verbatim: issue.rawValue).font(.callout).layoutPriority(1)
+                    Text(verbatim: issue.title).font(.callout).layoutPriority(1)
                 }
                 Button(busy ? "Lettura…" : "Riprova") {
                     attempted = index
@@ -1026,11 +1103,12 @@ final class ArchiveReader: ObservableObject {
     func dashboard(names: [String], book: Notebook) {
         let store = book.store
         start(total: names.count, read: { job in
+            let scan = Result { try NoteStore.Catalog(store, job: job) }
             var drafts = [Int: Draft]()
             var problems = [Int: ReadProblem]()
             for (index, name) in names.enumerated() {
                 if job.isCancelled { break }
-                do { drafts[index] = try store.load(name, job: job) }
+                do { drafts[index] = try store.load(name, job: job, catalog: scan.get()) }
                 catch { problems[index] = ReadProblem(error) }
                 job.completedUnitCount += 1
             }
@@ -1102,9 +1180,10 @@ struct Projects: View {
     private func openActivity() {
         let names = model.names
         let store = book.store
+        let minimum = book.drafts.mapValues { $0.revision }
         browsing = true
         reader.start(total: names.count, read: { job in
-            ActivityLog(names: names, store: store, job: job)
+            ActivityLog(names: names, store: store, job: job, minimum: minimum)
         }) { updated in
             activity = updated
             for index in book.unavailable {
