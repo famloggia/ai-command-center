@@ -185,7 +185,7 @@ struct NoteStore {
     }
 
     func load(_ name: String, job: Progress? = nil, catalog: Catalog? = nil,
-              minimum: Int = 0, visit: ((HistoryEntry) -> Void)? = nil) throws -> Draft {
+              minimum: Int = 0, original: Draft? = nil, visit: ((HistoryEntry) -> Void)? = nil) throws -> Draft {
         let scan = try catalog ?? Catalog(self, job: job)
         guard let dir = scan.directory else {
             if minimum > 0 { throw ReadProblem.gap(1) }
@@ -218,13 +218,16 @@ struct NoteStore {
             let action = note.change?.kind == .completed ? draft.saved.nextAction : note.nextAction
             visit?(HistoryEntry(id: next, change: note.change, action: action, due: note.due))
             note.change = nil
+            if let base = original, next == base.revision, note != base.saved {
+                throw ReadProblem.changed
+            }
             draft = Draft(saved: note, edit: note, revision: next)
         }
     }
 
     // Exclusive creation preserves earlier revisions and rejects a stale window.
     func save(_ draft: Draft, for name: String,
-              change: Change = Change(kind: .manual, time: Date())) throws -> Draft {
+              change: Change = Change(kind: .manual, time: Date()), original: Draft? = nil) throws -> Draft {
         var record = draft.edit
         record.change = change
         let data = try JSONEncoder().encode(record)
@@ -233,7 +236,7 @@ struct NoteStore {
         // chain and the editor's saved base before creating a new revision.
         let scan = try Catalog(self, create: draft.revision == 0)
         defer { withExtendedLifetime(scan) {} }
-        let current = try load(name, catalog: scan, minimum: draft.revision)
+        let current = try load(name, catalog: scan, minimum: draft.revision, original: original)
         guard current.revision == draft.revision else { throw Failure.conflict }
         guard current.saved == draft.saved else { throw ReadProblem.changed }
         guard let dir = scan.directory else { throw Failure.unavailable }
@@ -336,11 +339,32 @@ final class Notebook: ObservableObject {
         persist(update, at: index, name: name, change: Change(kind: kind, time: now), completion: completion)
     }
 
+    func resolve(_ plan: ConflictPlan, at index: Int, name: String, completion: @escaping (Bool) -> Void) {
+        guard writing == nil, problems[index] == .changed, let draft = drafts[index],
+              draft.revision == plan.original.revision, draft.saved == plan.original.saved,
+              draft.edit == plan.original.edit, let update = plan.proposed,
+              update.edit.validationError == nil else { completion(false); return }
+        persist(update, at: index, name: name, change: Change(kind: .manual, time: Date()),
+                conflictBase: plan.original, completion: completion)
+    }
+
     private func persist(_ update: Draft, at index: Int, name: String, change: Change,
-                         completion: ((Bool) -> Void)?) {
+                         conflictBase: Draft? = nil, completion: ((Bool) -> Void)?) {
         let archive = store
         let submitted = drafts[index]?.edit
-        let write = { Result { try archive.save(update, for: name, change: change) } }
+        let write = { () -> Result<Draft, Error> in
+            Result {
+                if conflictBase != nil && !update.dirty {
+                    // Accepting the saved card still requires a fresh, complete read.
+                    var disk = try archive.load(name, minimum: update.revision, original: conflictBase)
+                    guard disk.revision == update.revision, disk.saved == update.saved
+                    else { throw NoteStore.Failure.conflict }
+                    disk.message = "Versione sul Mac confermata"
+                    return disk
+                }
+                return try archive.save(update, for: name, change: change, original: conflictBase)
+            }
+        }
         func finish(_ result: Result<Draft, Error>) -> Bool {
             switch result {
             case .success(var saved):
@@ -352,6 +376,7 @@ final class Notebook: ObservableObject {
                     saved.message = "Modifiche successive in bozza."
                 }
                 drafts[index] = saved
+                if conflictBase != nil { problems[index] = nil }
                 return true
             case .failure(let error):
                 problems[index] = ReadProblem(error)
@@ -753,6 +778,7 @@ struct CardComparison {
         let id: String
         let local: String
         let disk: String
+        let takeLocal: (inout Note) -> Void
         var differs: Bool { local != disk }
     }
 
@@ -763,11 +789,11 @@ struct CardComparison {
         revision = latest.revision
         let left = draft.edit, right = latest.saved
         fields = [
-            Field(id: "Descrizione", local: left.description, disk: right.description),
-            Field(id: "Stato", local: left.phase.rawValue, disk: right.phase.rawValue),
-            Field(id: "Priorità", local: left.priority.rawValue, disk: right.priority.rawValue),
-            Field(id: "Prossima azione", local: left.nextAction ?? "", disk: right.nextAction ?? ""),
-            Field(id: "Scadenza", local: left.due ?? "", disk: right.due ?? "")
+            Field(id: "Descrizione", local: left.description, disk: right.description) { $0.description = left.description },
+            Field(id: "Stato", local: left.phase.rawValue, disk: right.phase.rawValue) { $0.phase = left.phase },
+            Field(id: "Priorità", local: left.priority.rawValue, disk: right.priority.rawValue) { $0.priority = left.priority },
+            Field(id: "Prossima azione", local: left.nextAction ?? "", disk: right.nextAction ?? "") { $0.nextAction = left.nextAction },
+            Field(id: "Scadenza", local: left.due ?? "", disk: right.due ?? "") { $0.due = left.due }
         ]
     }
 }
@@ -901,7 +927,154 @@ struct CompareSheet: View {
     }
 }
 
+struct ConflictPlan {
+    enum Source { case local, disk }
+    let original: Draft
+    let latest: Draft
+    let fields: [CardComparison.Field]
+    var choices: [String: Source] = [:]
+
+    init?(_ draft: Draft, latest: Draft) {
+        guard draft.dirty, latest.revision > draft.revision, !latest.dirty else { return nil }
+        original = draft
+        self.latest = latest
+        fields = CardComparison(draft, latest: latest).fields
+    }
+
+    var proposed: Draft? {
+        var result = latest
+        for field in fields where field.differs {
+            guard let source = choices[field.id] else { return nil }
+            if source == .local { field.takeLocal(&result.edit) }
+        }
+        return result
+    }
+}
+
+struct ResolutionSheet: View {
+    @ObservedObject var book: Notebook
+    let index: Int
+    let name: String
+    let original: Draft
+    let close: () -> Void
+    @StateObject private var reader = ArchiveReader()
+    @State private var plan: ConflictPlan?
+    @State private var preview = false
+    @State private var failure: String?
+
+    private func load() {
+        let archive = book.store, project = name, snapshot = original
+        reader.start(total: 1, read: { job in
+            Result { try archive.load(project, job: job, minimum: snapshot.revision, original: snapshot) }
+        }) { result in
+            switch result {
+            case .success(let latest):
+                plan = ConflictPlan(snapshot, latest: latest)
+                if plan == nil { failure = "Non c’è una versione più recente verificabile." }
+            case .failure(let error):
+                failure = ReadProblem(error).title
+            }
+        }
+    }
+
+    private func option(_ field: CardComparison.Field, _ source: ConflictPlan.Source) -> some View {
+        let text = source == .local ? field.local : field.disk
+        let label = source == .local ? "Bozza" : "Sul Mac"
+        let selected = plan?.choices[field.id] == source
+        return VStack(alignment: .leading, spacing: 5) {
+            Button {
+                plan?.choices[field.id] = source
+            } label: {
+                Label(label, systemImage: selected ? "checkmark.circle.fill" : "circle")
+            }
+            .accessibilityLabel(Text(verbatim: "\(field.id), \(label)"))
+            .accessibilityAddTraits(selected ? .isSelected : [])
+            Text(verbatim: text.isEmpty ? "Campo vuoto" : text)
+                .fixedSize(horizontal: false, vertical: true)
+        }.frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func content(_ current: ConflictPlan) -> some View {
+        let proposed = current.proposed
+        let rows = preview ? (proposed.map { CardComparison($0, latest: current.latest).fields }
+                              ?? current.fields) : current.fields
+        return VStack(alignment: .leading, spacing: 10) {
+            Text(preview ? "Controlla tutti i campi prima di confermare." :
+                "Scegli per ogni differenza tra la bozza e la versione \(current.latest.revision) sul Mac.")
+            ScrollView {
+                VStack(alignment: .leading, spacing: 8) {
+                    ForEach(rows) { field in
+                        Divider()
+                        Text(verbatim: field.id).font(.headline)
+                        if !preview && field.differs {
+                            HStack(alignment: .top, spacing: 14) {
+                                option(field, .local)
+                                option(field, .disk)
+                            }
+                        } else {
+                            Text(verbatim: field.local.isEmpty ? "Campo vuoto" : field.local)
+                                .textSelection(.enabled)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                }.frame(maxWidth: .infinity, alignment: .leading).padding(.trailing, 10)
+            }.id(preview)
+            if let error = proposed?.edit.validationError {
+                Text(verbatim: error).foregroundColor(.red)
+            } else if preview, let candidate = proposed {
+                Text(candidate.dirty ?
+                    "Salverai una nuova versione. Le versioni precedenti resteranno nello storico." :
+                    "La scheda sul Mac sostituirà la bozza in memoria. Nessuna nuova versione.")
+            } else {
+                Text("Le scelte restano provvisorie fino alla conferma.")
+            }
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(preview ? "Anteprima" : "Risolvi conflitto").font(.title2).bold()
+            Text(verbatim: name).lineLimit(2).help(name)
+            if let error = failure {
+                Text(verbatim: error).foregroundColor(.red)
+                Text("Bozza conservata. Torna alla scheda e verifica di nuovo lo storico.")
+                Spacer()
+            } else if let current = plan {
+                content(current)
+            } else {
+                ProgressView("Verifica dello storico")
+                Spacer()
+            }
+            HStack {
+                Button(failure == nil ? "Annulla" : "Torna alla scheda", action: close)
+                    .keyboardShortcut(.cancelAction)
+                Spacer()
+                if book.writing != nil {
+                    Text("Verifica in corso…")
+                } else if failure == nil, let current = plan {
+                    if preview, let candidate = current.proposed {
+                        Button("Indietro") { preview = false }
+                        Button(candidate.dirty ? "Conferma e salva" : "Conferma versione sul Mac") {
+                            book.resolve(current, at: index, name: name) { ok in
+                                if ok { close() }
+                                else { failure = book.problems[index]?.title ?? "Conferma non riuscita." }
+                            }
+                        }
+                    } else {
+                        Button("Anteprima") { preview = true }
+                            .disabled(current.proposed == nil || current.proposed?.edit.validationError != nil)
+                    }
+                }
+            }.disabled(book.writing != nil)
+        }.padding(20).frame(width: 580, height: 530)
+            .onAppear(perform: load)
+            .onDisappear { reader.cancel() }
+    }
+}
+
+
 struct ProjectCard: View {
+    @State private var resolving = false
     @State private var comparing = false
     let today: Date?
     @StateObject private var historyReader = ArchiveReader()
@@ -918,6 +1091,10 @@ struct ProjectCard: View {
                 Label("Scheda progetto", systemImage: "folder.fill").foregroundColor(.accentColor)
                 Spacer()
                 if !historyVisible, let draft = book.drafts[index], draft.dirty {
+                    if book.problems[index] == .changed {
+                        Button("Risolvi") { resolving = true }
+                            .disabled(book.writing != nil)
+                    }
                     Button("Confronta") { comparing = true }
                         .keyboardShortcut("d", modifiers: [.command, .shift])
                         .disabled(book.writing != nil)
@@ -943,6 +1120,10 @@ struct ProjectCard: View {
                     } else { historyReader.cancel() }
                 }.disabled(book.writing != nil)
                 Button("Chiudi scheda") { historyReader.cancel(); close() }
+            }.sheet(isPresented: $resolving) {
+                if let original = book.drafts[index] {
+                    ResolutionSheet(book: book, index: index, name: name, original: original) { resolving = false }
+                }
             }
             ScrollView {
                 Text(verbatim: name).font(.title2).bold()

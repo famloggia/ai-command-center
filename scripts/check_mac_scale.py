@@ -8,7 +8,7 @@ import tempfile
 
 def main():
     modes = ([], ["--mixed"], ["--saves"], ["--windows"], ["--compare"], ["--voiceover"],
-             ["--events"], ["--voiceover-events"])
+             ["--resolve"], ["--events"], ["--voiceover-events"])
     if sys.platform != "darwin" or sys.argv[1:] not in modes:
         return 2
     root = Path(__file__).resolve().parents[1]
@@ -22,6 +22,8 @@ def main():
     test = (root / f"tests/mac_{fixture}.swift").read_text()
     controls = (root / "tests/mac_archive_controls.swift").read_text()
     title = "ACC · Archivi disomogenei simulati" if mode == "mixed" else "ACC · 10 000 attività simulate"
+    if mode == "resolve":
+        title = "ACC · Conflitto simulato"
     if mode == "voiceover":
         title = "ACC · Prova VoiceOver"
     if events:
@@ -90,7 +92,7 @@ def main():
         launch(work / "notes", "automatic")
         return 0
 
-    for run in range(3):
+    for run in range(4 if mode == "resolve" else 3):
         archive = work / (f"notes-{run}" if mode != "scale" else "notes")
         if mode == "windows":
             with ThreadPoolExecutor(max_workers=2) as pool:
