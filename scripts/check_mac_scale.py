@@ -7,7 +7,8 @@ import tempfile
 
 
 def main():
-    if sys.platform != "darwin" or sys.argv[1:] not in ([], ["--mixed"], ["--saves"], ["--windows"]):
+    modes = ([], ["--mixed"], ["--saves"], ["--windows"], ["--compare"])
+    if sys.platform != "darwin" or sys.argv[1:] not in modes:
         return 2
     root = Path(__file__).resolve().parents[1]
     source = (root / "scripts/mac_projects.swift").read_text()
@@ -18,6 +19,16 @@ def main():
     test = (root / f"tests/mac_{mode}.swift").read_text()
     controls = (root / "tests/mac_archive_controls.swift").read_text()
     title = "ACC · Archivi disomogenei simulati" if mode == "mixed" else "ACC · 10 000 attività simulate"
+    if mode == "compare":
+        title = "ACC · Confronto simulato"
+        # Observe rendered SwiftUI rows in the isolated copy only.
+        for anchor, action in [
+            ('.foregroundColor(field.differs ? .accentColor : .secondary)', 'observe(field)'),
+            ('Text(verbatim: error.title).foregroundColor(.red)', 'failure = error'),
+        ]:
+            if source.count(anchor) != 1:
+                raise SystemExit("STOP comparison view changed")
+            source = source.replace(anchor, anchor + ".onAppear { " + action + " }")
     if mode == "windows":
         title = "ACC · Finestre simulate"
         # Synchronize only the generated copy, after both full validations.
