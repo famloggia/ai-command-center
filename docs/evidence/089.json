@@ -1,0 +1,22 @@
+{
+  "revision": "34126aea11d3cc51d3ae2987fb05dadfa0ef84c1",
+  "verified_main": "227278a2b13806699a05da82a859b481ca732fe4",
+  "main_tests": 621,
+  "window_runs": 3,
+  "processes_per_run": 2,
+  "synthetic_projects_per_run": 4,
+  "same_base_winners_per_run": [1, 1, 1],
+  "conflicting_drafts_preserved_after_retry_and_switch": 3,
+  "stale_completions_rejected": 3,
+  "clean_cards_refreshed": 3,
+  "independent_saves": 6,
+  "original_revisions_byte_checked": 12,
+  "original_revisions_changed": 0,
+  "final_revisions_per_project": 2,
+  "large_archive_save_runs": 3,
+  "focused_tests": 5,
+  "manual_visual_confirmation": false,
+  "personal_scan": false,
+  "accepted": false,
+  "release_published": false
+}
