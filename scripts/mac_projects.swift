@@ -190,7 +190,7 @@ struct ProjectCard: View {
                 Text(verbatim: name).font(.title2).bold()
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
-            }.frame(maxHeight: 76)
+            }.frame(height: 54)
             if let draft = book.drafts[index] {
                 NoteEditor(note: Binding(
                     get: { book.drafts[index]?.edit ?? draft.edit },
