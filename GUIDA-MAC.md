@@ -192,6 +192,30 @@ Il rilevamento di VoiceOver non conferma cosa hai sentito. Per segnalare
 un problema indica solo la riga fittizia e l’eventuale parola mancante.
 Non inviare registrazioni o nomi di progetti personali.
 
+### Aggiornamenti vocali del confronto
+
+Con VoiceOver attivo, premi **⌘ R** o **Aggiorna** nel confronto in primo
+piano. Al termine della lettura l’app comunica il numero della versione
+o il problema rilevato. Dopo un errore, un aggiornamento riuscito annuncia
+il ripristino del confronto. Questi avvisi non includono il nome del progetto
+o i testi della scheda. VoiceOver può leggere i contenuti quando li esplori.
+
+Per provare i tre casi con soli dati fittizi, esegui
+`python3 -m scripts.check_mac_scale --voiceover-events` dalla cartella
+dell’app. Attiva VoiceOver se necessario e premi **⌘ R** tre volte,
+aspettando che ogni annuncio finisca prima di proseguire.
+
+| Passaggio | Annuncio atteso | Risultato sullo schermo |
+| --- | --- | --- |
+| 1 | Confronto aggiornato. Versione 3. | Luna e Stella |
+| 2 | Storico incompleto. Manca la revisione 4. | Avviso al posto delle colonne |
+| 3 | Confronto ripristinato. Versione 5. | Luna e Terra |
+
+Ogni avviso termina con **Bozza invariata**. Ripristina lo stato iniziale
+di VoiceOver e premi **Torna alla scheda** per concludere il controllo.
+Soltanto la prova simulata crea le versioni di esempio. Nell’uso normale
+**Aggiorna** legge i dati e non ripara lo storico.
+
 ### Se compare «Storico incompleto»
 
 Il messaggio indica la prima revisione mancante. Per esempio, se la scheda

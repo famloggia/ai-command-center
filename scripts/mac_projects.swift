@@ -813,20 +813,35 @@ struct CompareSheet: View {
     @State private var problem: ReadProblem?
     @State private var highest = 0
 
-    private func refresh() {
+    private func refresh(manual: Bool = false) {
         let archive = store, project = name, snapshot = draft
         let minimum = max(highest, snapshot.revision)
+        let recovering = problem != nil
+        let target = NSApp.keyWindow
         comparison = nil
         problem = nil
         reader.start(total: 1, read: { job in
             Result { try archive.load(project, job: job, minimum: minimum) }
-        }) { result in
+        }) { [weak target] result in
+            let message: String
             switch result {
             case .success(let latest):
                 highest = latest.revision
                 comparison = CardComparison(snapshot, latest: latest)
-            case .failure(let error): problem = ReadProblem(error)
+                let status = recovering ? "Confronto ripristinato." : "Confronto aggiornato."
+                let version = latest.revision == 0 ? "Nessuna versione salvata." : "Versione \(latest.revision)."
+                message = "\(status) \(version) Bozza invariata."
+            case .failure(let error):
+                let issue = ReadProblem(error)
+                problem = issue
+                message = "\(issue.title). Bozza invariata."
             }
+            // Only announce explicit refreshes in the same foreground sheet.
+            // Never speak project names or field contents in notifications.
+            guard manual, let target = target, target.isKeyWindow,
+                  NSWorkspace.shared.isVoiceOverEnabled else { return }
+            NSAccessibility.post(element: target, notification: .announcementRequested,
+                userInfo: [.announcement: message, .priority: NSAccessibilityPriorityLevel.high.rawValue])
         }
     }
 
@@ -874,14 +889,14 @@ struct CompareSheet: View {
             Text("⌘R aggiorna la versione sul Mac. Esc torna alla scheda. La bozza resta in memoria.")
                 .font(.callout)
             HStack {
-                Button("Aggiorna", action: refresh)
+                Button("Aggiorna") { refresh(manual: true) }
                     .keyboardShortcut("r", modifiers: .command)
                     .disabled(reader.current != nil)
                 Spacer()
                 Button("Torna alla scheda", action: close).keyboardShortcut(.cancelAction)
             }
         }.padding(20).frame(width: 580, height: 460)
-            .onAppear(perform: refresh)
+            .onAppear { refresh() }
             .onDisappear { reader.cancel() }
     }
 }
