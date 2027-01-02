@@ -1,0 +1,16 @@
+{
+  "revision": "3ee250cfdcd229d215bd46c2c15c133c77b52c83",
+  "verified_main": "d6b4551e1eb8d037317b2604eb8c334ae613c71d",
+  "main_tests": 621,
+  "focused_subset": 5,
+  "scope": "synthetic-dashboard-counts",
+  "native_summary_buttons_checked": 7,
+  "empty_and_overlapping_groups": true,
+  "saved_values_only": true,
+  "order_preserved": true,
+  "unavailable_distinct_from_unset": true,
+  "compact_window_probe": true,
+  "personal_scan": false,
+  "accepted": false,
+  "release_published": false
+}
