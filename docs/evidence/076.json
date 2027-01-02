@@ -1,0 +1,17 @@
+{
+  "revision": "f5c79f76208cebaa1c73dc9826fc5f127b940e32",
+  "verified_main": "b22bb251bb0d8e47bce29b31af3c82575dbc1407",
+  "main_tests": 621,
+  "focused_subset": 5,
+  "scope": "synthetic-mac-controls",
+  "native_editor_and_menus": true,
+  "save_click": true,
+  "fields_after_relaunch": true,
+  "warning_return_preserves_draft": true,
+  "saved_version_unchanged": true,
+  "name_height_points_before": 0,
+  "name_height_points_after": 54,
+  "personal_scan": false,
+  "accepted": false,
+  "release_published": false
+}
