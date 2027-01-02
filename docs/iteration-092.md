@@ -32,13 +32,19 @@ alone cannot confirm pronunciation, labels or navigation order.
 
 ## Findings and follow-up
 
-The synthetic comparison opened on Mac. VoiceOver was initially off.
-Five focused tests passed. At the reporting checkpoint, the listening
-session was pending. No spoken output, reading order or final dismissal
-check is claimed. [Evidence](evidence/092.json). Keep the voice check
-open until a listener confirms both columns, both empty fields and row
-order. If the columns are ambiguous, record only the synthetic row and
-the missing cue, then adjust the label and repeat the same probe.
+The probe detected VoiceOver while the synthetic comparison was focused.
+The owner confirmed the draft and saved column cues, reading order, Luna
+and Sole and both empty fields. VoiceOver was off before and after the
+listening session. A separate read-only check found exactly the two expected
+revisions, the original description and the saved Sole card. No draft was
+persisted. On return to the card, the probe confirmed a byte-for-byte match
+of archive names and contents and restoration of the initial VoiceOver
+state. Five focused tests passed. [Evidence](evidence/092.json).
+
+This is a supervised check of one Italian fixture on this Mac. Long passages,
+other voices and spoken diagnostics for incomplete archives remain untested.
+Next, verify announcements during refresh and a simulated missing revision,
+including recovery without changing a conflicting draft.
 
 ## Reconciliation
 
