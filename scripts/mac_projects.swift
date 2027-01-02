@@ -11,11 +11,54 @@ enum Priority: String, Codable, CaseIterable {
     case unset = "Da definire", low = "Bassa", normal = "Media", high = "Alta"
 }
 
+// Treat deadlines as local calendar days. Never subtract fixed 24-hour intervals.
+enum Deadline: String {
+    case soon = "In scadenza", overdue = "Scaduti"
+
+    static var calendar: Calendar {
+        var value = Calendar(identifier: .gregorian)
+        value.timeZone = .current
+        return value
+    }
+
+    static func parse(_ text: String) -> Date? {
+        let fields = text.split(separator: "/", omittingEmptySubsequences: false)
+        guard text.utf8.count == 10, fields.map(\.count) == [2, 2, 4],
+              fields.allSatisfy({ $0.allSatisfy { $0.isNumber } }),
+              let day = Int(fields[0]), let month = Int(fields[1]), let year = Int(fields[2]),
+              year > 0 else { return nil }
+        let components = DateComponents(year: year, month: month, day: day, hour: 12)
+        let cal = calendar
+        guard components.isValidDate(in: cal) else { return nil }
+        return cal.date(from: components)
+    }
+}
+
 struct Note: Codable, Equatable {
     static let maxBytes = 4096
+    static let maxActionBytes = 512
     var description = ""
     var phase = Phase.unset
     var priority = Priority.unset
+    // Optional keys allow earlier archived revisions to decode unchanged.
+    var nextAction: String?
+    var due: String?
+
+    var validationError: String? {
+        if description.utf8.count > Self.maxBytes { return "Descrizione troppo lunga. Riduci il testo." }
+        if (nextAction?.utf8.count ?? 0) > Self.maxActionBytes { return "Prossima azione troppo lunga. Riduci il testo." }
+        if let due = due, Deadline.parse(due) == nil { return "Scadenza non valida. Usa gg/mm/aaaa." }
+        return nil
+    }
+
+    func deadline(on today: Date) -> Deadline? {
+        guard phase != .finished, let due = due, let date = Deadline.parse(due) else { return nil }
+        let cal = Deadline.calendar
+        guard let days = cal.dateComponents([.day], from: cal.startOfDay(for: today),
+                                            to: cal.startOfDay(for: date)).day else { return nil }
+        if days < 0 { return .overdue }
+        return days < 7 ? .soon : nil
+    }
 }
 
 struct Draft {
@@ -67,7 +110,7 @@ struct NoteStore {
             guard let data = try handle.read(upToCount: 32769), data.count == info.st_size
             else { throw Failure.unsafe }
             let note = try JSONDecoder().decode(Note.self, from: data)
-            guard note.description.utf8.count <= Note.maxBytes else { throw Failure.unsafe }
+            guard note.validationError == nil else { throw Failure.unsafe }
             draft = Draft(saved: note, edit: note, revision: next)
         }
     }
@@ -75,7 +118,7 @@ struct NoteStore {
     // Exclusive creation preserves earlier revisions and rejects a stale window.
     func save(_ draft: Draft, for name: String) throws -> Draft {
         let data = try JSONEncoder().encode(draft.edit)
-        guard draft.edit.description.utf8.count <= Note.maxBytes, data.count <= 32768,
+        guard draft.edit.validationError == nil, data.count <= 32768,
               let dir = try directory(create: true) else { throw Failure.unavailable }
         defer { close(dir) }
         let next = draft.revision + 1
@@ -124,8 +167,20 @@ struct NoteEditor: View {
             TextEditor(text: $note.description)
                 .disableAutocorrection(true)
                 .accessibilityLabel("Descrizione")
-                .frame(height: 72)
+                .frame(height: 56)
                 .overlay(RoundedRectangle(cornerRadius: 5).stroke(Color.secondary.opacity(0.35)))
+            HStack {
+                Text("Prossima azione")
+                TextField("Cosa fare", text: Binding(
+                    get: { note.nextAction ?? "" },
+                    set: { note.nextAction = $0.isEmpty ? nil : $0 }
+                )).disableAutocorrection(true)
+                Text("Scadenza")
+                TextField("gg/mm/aaaa", text: Binding(
+                    get: { note.due ?? "" },
+                    set: { note.due = $0.isEmpty ? nil : $0 }
+                )).frame(width: 110).accessibilityLabel("Scadenza, giorno mese anno")
+            }
             HStack {
                 Picker("Stato", selection: $note.phase) {
                     ForEach(Phase.allCases, id: \.self) { Text(verbatim: $0.rawValue) }
@@ -135,15 +190,15 @@ struct NoteEditor: View {
                 }
             }
             HStack {
-                if note.description.utf8.count > Note.maxBytes {
-                    Text("Descrizione troppo lunga. Riduci il testo.").foregroundColor(.red)
+                if let error = note.validationError {
+                    Text(verbatim: error).foregroundColor(.red)
                 } else {
                     Text(verbatim: message.isEmpty && dirty ? "Modifiche da salvare" : message)
                         .foregroundColor(.secondary)
                 }
                 Spacer()
                 Button("Salva sul Mac", action: save)
-                    .disabled(!dirty || note.description.utf8.count > Note.maxBytes)
+                    .disabled(!dirty || note.validationError != nil)
             }
         }
     }
@@ -154,11 +209,11 @@ enum ProjectOrder: String, CaseIterable {
 }
 
 enum SummaryFilter: Hashable {
-    case total, phase(Phase), high
+    case total, phase(Phase), high, deadline(Deadline)
 
     static let tiles: [SummaryFilter] = [
         .total, .phase(.planned), .phase(.active), .phase(.paused),
-        .phase(.finished), .phase(.unset), .high
+        .phase(.finished), .phase(.unset), .high, .deadline(.soon), .deadline(.overdue)
     ]
 
     var title: String {
@@ -167,6 +222,20 @@ enum SummaryFilter: Hashable {
         case .phase(.finished): return "Completati"
         case .phase(let phase): return phase.rawValue
         case .high: return "Alta priorità"
+        case .deadline(let group): return group.rawValue
+        }
+    }
+
+    var deadlineFilter: Deadline? {
+        if case .deadline(let group) = self { return group }
+        return nil
+    }
+
+    var hint: String {
+        switch self {
+        case .deadline(.soon): return "Da oggi ai prossimi sei giorni, esclusi i completati"
+        case .deadline(.overdue): return "Prima di oggi, esclusi i completati"
+        default: return "Mostra il gruppo al posto della ricerca e dei filtri attuali"
         }
     }
 
@@ -189,6 +258,8 @@ final class ProjectList: ObservableObject {
     @Published var query = "" { didSet { reconcile() } }
     @Published var phase = allPhases { didSet { reconcile() } }
     @Published var priority = allPriorities { didSet { reconcile() } }
+    @Published var today = Date() { didSet { reconcile() } }
+    @Published var deadline: Deadline? { didSet { reconcile() } }
     @Published var order = ProjectOrder.name
     @Published var selection: Int?
 
@@ -204,6 +275,7 @@ final class ProjectList: ObservableObject {
         for index in names.indices {
             guard let saved = book.drafts[index]?.saved else { continue }
             totals[.phase(saved.phase), default: 0] += 1
+            if let group = saved.deadline(on: today) { totals[.deadline(group), default: 0] += 1 }
             if saved.priority == .high { totals[.high, default: 0] += 1 }
         }
         return totals
@@ -213,10 +285,12 @@ final class ProjectList: ObservableObject {
         query = ""
         phase = filter.phaseFilter
         priority = filter.priorityFilter
+        deadline = filter.deadlineFilter
     }
 
     func isShowing(_ filter: SummaryFilter) -> Bool {
-        query.isEmpty && phase == filter.phaseFilter && priority == filter.priorityFilter
+        if let deadline = deadline { return filter.deadlineFilter == deadline }
+        return filter.deadlineFilter == nil && query.isEmpty && phase == filter.phaseFilter && priority == filter.priorityFilter
     }
 
     func reset() {
@@ -231,6 +305,7 @@ final class ProjectList: ObservableObject {
     // Editing a draft must not move or hide its own row.
     private func matches(_ index: Int) -> Bool {
         let saved = book.drafts[index]?.saved
+        if let deadline = deadline, saved?.deadline(on: today) != deadline { return false }
         return (query.isEmpty || names[index].localizedCaseInsensitiveContains(query))
             && (phase == Self.allPhases || saved?.phase.rawValue == phase)
             && (priority == Self.allPriorities || saved?.priority.rawValue == priority)
@@ -303,7 +378,7 @@ struct DashboardSummary: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text(verbatim: "\(filter.title), \(count)"))
                 .accessibilityAddTraits(selected ? .isSelected : [])
-                .help("Mostra il gruppo al posto della ricerca e dei filtri attuali")
+                .help(filter.hint)
             }
         }
     }
@@ -357,7 +432,7 @@ struct ProjectCard: View {
     let close: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 7) {
             HStack {
                 Label("Scheda progetto", systemImage: "folder.fill").foregroundColor(.accentColor)
                 Spacer()
@@ -429,7 +504,16 @@ struct Projects: View {
                         } else {
                             Image(systemName: "folder.fill").foregroundColor(.accentColor)
                         }
-                        Text(verbatim: model.names[index]).lineLimit(2).help(model.names[index])
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(verbatim: model.names[index]).lineLimit(2).help(model.names[index])
+                            if let saved = book.drafts[index]?.saved {
+                                let detail = [saved.due, saved.nextAction].compactMap { $0 }.joined(separator: " · ")
+                                if !detail.isEmpty {
+                                    Text(verbatim: detail).lineLimit(1).font(.caption)
+                                        .foregroundColor(.secondary).help(detail)
+                                }
+                            }
+                        }
                         Spacer(minLength: 0)
                         SavedValues(saved: book.drafts[index]?.saved)
                     }.padding(.vertical, 5)
@@ -444,6 +528,9 @@ struct Projects: View {
                 "Bozze non salvate. Cerca le righe con la matita." :
                 "Per aggiornare l’elenco, chiudi e riapri la finestra.").font(.callout).foregroundColor(.secondary)
         }.padding(20).frame(minWidth: 620, minHeight: 660)
+            .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in model.today = Date() }
+            .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in model.today = Date() }
+            .onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)) { _ in model.today = Date() }
             .onChange(of: results) { _ in model.reconcile() }
     }
 }
@@ -505,6 +592,50 @@ func checkNotes(_ store: NoteStore) throws {
     print("PASS private revisions, isolation, conflict, size, link and corruption")
 }
 
+func checkDeadlines(_ store: NoteStore) throws {
+    let legacy = Data(#"{"description":"Prima","phase":"In corso","priority":"Alta"}"#.utf8)
+    let old = try JSONDecoder().decode(Note.self, from: legacy)
+    guard old.nextAction == nil, old.due == nil, old.validationError == nil,
+          old.phase == .active, old.priority == .high, old.description == "Prima" else { exit(80) }
+
+    let today = Deadline.parse("27/03/2027")!
+    guard Deadline.parse("29/02/2028") != nil else { exit(81) }
+    for invalid in ["31/04/2027", "29/02/2027", "1/1/2027", "00/12/2027", "2027-01-01"] {
+        let draft = Draft(edit: Note(due: invalid))
+        guard draft.edit.validationError != nil else { exit(82) }
+        do { _ = try store.save(draft, for: "Non valida"); exit(83) }
+        catch NoteStore.Failure.unavailable {}
+    }
+    guard try store.load("Non valida").revision == 0,
+          Note(nextAction: String(repeating: "à", count: 257)).validationError != nil else { exit(84) }
+
+    let records = Notebook(store: store)
+    let dates: [String?] = ["26/03/2027", "27/03/2027", "02/04/2027", "03/04/2027",
+                            "25/03/2027", "27/03/2027", nil]
+    let dashboard = ProjectList(names: dates.indices.map { "Data \($0)" }, book: records)
+    dashboard.today = today
+    for (index, date) in dates.enumerated() {
+        records.drafts[index]?.edit = Note(phase: [4, 5].contains(index) ? .finished : .active, due: date)
+        records.save(index, name: dashboard.names[index])
+    }
+    dashboard.show(.deadline(.soon))
+    guard dashboard.results == [1, 2], dashboard.counts[.deadline(.soon)] == 2,
+          dashboard.counts[.deadline(.overdue)] == 1 else { exit(85) }
+    dashboard.selection = 1
+    dashboard.today = Deadline.parse("28/03/2027")!
+    guard dashboard.selection == nil, dashboard.results == [2, 3] else { exit(86) }
+    dashboard.show(.deadline(.overdue))
+    guard dashboard.results == [0, 1] else { exit(87) }
+    dashboard.query = "Data 1"
+    records.drafts[1]?.edit.due = nil
+    guard dashboard.results == [1], dashboard.counts[.deadline(.overdue)] == 2 else { exit(88) }
+    records.save(1, name: dashboard.names[1])
+    guard dashboard.results.isEmpty, dashboard.counts[.deadline(.overdue)] == 1 else { exit(89) }
+    dashboard.reset()
+    guard dashboard.results.count == dates.count else { exit(90) }
+    print("PASS legacy note, invalid inputs, date boundaries, rollover and saved deadlines")
+}
+
 func checkDashboard(_ store: NoteStore) {
     let records = Notebook(store: store)
     let dashboard = ProjectList(names: ["Abete", "Acero", "Betulla", "Cedro", "Corrotto"], book: records)
@@ -514,6 +645,7 @@ func checkDashboard(_ store: NoteStore) {
         records.save(index, name: dashboard.names[index])
     }
     let initial: [SummaryFilter: [Int]] = [
+        .deadline(.soon): [], .deadline(.overdue): [],
         .total: [0, 1, 2, 3, 4], .phase(.planned): [], .phase(.active): [1, 2],
         .phase(.paused): [0], .phase(.finished): [], .phase(.unset): [3], .high: [1, 2]
     ]
@@ -588,6 +720,7 @@ if check {
     store = NoteStore(path: NSTemporaryDirectory() + "acc-test-" + UUID().uuidString)
     do { try checkNotes(store) } catch { exit(29) }
     checkDashboard(store)
+    do { try checkDeadlines(store) } catch { exit(91) }
 } else {
     guard let home = getpwuid(getuid())?.pointee.pw_dir else { exit(1) }
     store = NoteStore(path: String(cString: home) + "/.ai-command-center-cards")
