@@ -227,10 +227,38 @@ func testAlert(_ editor: NSTextView) {
   print("PASS draft warning, return, saved version unchanged")
   exit(0)
 }
+// Hold the obsolete worker until its replacement has published on the main queue.
+func checkSupersededRead() {
+  let gate = DispatchSemaphore(value: 0)
+  let finished = DispatchSemaphore(value: 0)
+  reader.start(total: 1, read: { job in
+    guard !Thread.isMainThread, gate.wait(timeout: .now() + 5) == .success,
+          job.isCancelled else { exit(130) }
+    finished.signal()
+    return "obsolete"
+  }) { _ in exit(131) }
+  reader.start(total: 1, read: { _ in
+    guard !Thread.isMainThread else { exit(132) }
+    return "current"
+  }) { value in
+    guard Thread.isMainThread, value == "current" else { exit(133) }
+    gate.signal()
+    later {
+      guard finished.wait(timeout: .now()) == .success, reader.current == nil else { exit(134) }
+      print("PASS superseded worker ignored and replacement applied on main thread")
+      window.performClose(nil)
+    }
+  }
+}
+
 later {
   guard let root = window.contentView, let list = all(root).compactMap({ $0 as? NSTableView }).first
   else { exit(2) }
   model.today = Deadline.parse("28/03/2027")!
+  if CommandLine.arguments[2] == "superseded" {
+    checkSupersededRead()
+    return
+  }
   if CommandLine.arguments[2] == "activity" {
     checkActivityControls(root)
     return
