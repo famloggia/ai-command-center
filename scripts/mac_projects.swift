@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import Combine
 import CryptoKit
 
 enum Phase: String, Codable, CaseIterable {
@@ -138,18 +139,19 @@ struct NoteStore {
         SHA256.hash(data: Data(name.utf8)).map { String(format: "%02x", $0) }.joined()
     }
 
-    func history(_ name: String) throws -> [HistoryEntry] {
+    func history(_ name: String, job: Progress? = nil) throws -> [HistoryEntry] {
         var entries: [HistoryEntry] = []
-        _ = try load(name) { entries.append($0) }
+        _ = try load(name, job: job) { entries.append($0) }
         return entries.reversed()
     }
 
-    func load(_ name: String, visit: ((HistoryEntry) -> Void)? = nil) throws -> Draft {
+    func load(_ name: String, job: Progress? = nil, visit: ((HistoryEntry) -> Void)? = nil) throws -> Draft {
         guard let dir = try directory(create: false) else { return Draft() }
         defer { close(dir) }
         let prefix = key(name)
         var draft = Draft()
         while true {
+            if job?.isCancelled == true { throw Failure.unavailable }
             let next = draft.revision + 1
             let fd = openat(dir, "\(prefix).\(next)", O_RDONLY | O_NOFOLLOW | O_NONBLOCK)
             if fd < 0 && errno == ENOENT { return draft }
@@ -349,9 +351,10 @@ final class ProjectList: ObservableObject {
     @Published var order = ProjectOrder.name
     @Published var selection: Int?
 
-    init(names: [String], book: Notebook) {
+    init(names: [String], book: Notebook, preload: Bool = true) {
         self.names = names
         self.book = book
+        guard preload else { return }
         for index in names.indices { book.load(index, name: names[index]) }
     }
 
@@ -535,7 +538,7 @@ struct LocalHistory: View {
                 Text("Nessuna versione salvata.")
             } else {
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 8) {
+                    LazyVStack(alignment: .leading, spacing: 8) {
                         ForEach(rows) { row in
                             HStack {
                                 Text(verbatim: row.change?.kind.title ?? "Versione precedente").bold()
@@ -613,6 +616,7 @@ struct QuickActions: View {
 
 struct ProjectCard: View {
     let today: Date?
+    @StateObject private var historyReader = ArchiveReader()
     @State private var historyVisible = false
     @State private var rows: [HistoryEntry]?
     let name: String
@@ -626,10 +630,17 @@ struct ProjectCard: View {
                 Label("Scheda progetto", systemImage: "folder.fill").foregroundColor(.accentColor)
                 Spacer()
                 Button(historyVisible ? "Torna alla scheda" : "Storico") {
-                    if !historyVisible { rows = try? book.store.history(name) }
                     historyVisible.toggle()
+                    if historyVisible {
+                        let store = book.store
+                        let project = name
+                        rows = nil
+                        historyReader.start(total: 1, read: { job in
+                            try? store.history(project, job: job)
+                        }) { rows = $0 }
+                    } else { historyReader.cancel() }
                 }
-                Button("Chiudi scheda", action: close)
+                Button("Chiudi scheda") { historyReader.cancel(); close() }
             }
             ScrollView {
                 Text(verbatim: name).font(.title2).bold()
@@ -637,7 +648,9 @@ struct ProjectCard: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }.frame(height: 54)
             if historyVisible {
-                LocalHistory(rows: rows)
+                if historyReader.current != nil {
+                    ProgressView("Caricamento storico").frame(height: 200)
+                } else { LocalHistory(rows: rows) }
             } else if let draft = book.drafts[index] {
                 if let today = today {
                     QuickActions(book: book, index: index, name: name, draft: draft, today: today)
@@ -662,6 +675,7 @@ struct ProjectCard: View {
                 .font(.callout).foregroundColor(.secondary)
         }.padding(14).background(Color.accentColor.opacity(0.08))
             .cornerRadius(12)
+            .onDisappear { historyReader.cancel() }
     }
 }
 
@@ -734,13 +748,16 @@ struct ActivityLog {
     private(set) var items: [ActivityItem] = []
     private(set) var unavailable = 0
 
-    init(names: [String], store: NoteStore) {
+    init(names: [String], store: NoteStore, job: Progress? = nil) {
         for name in names {
+            if job?.isCancelled == true { return }
             do {
-                let rows = try store.history(name)
+                let rows = try store.history(name, job: job)
                 items.append(contentsOf: rows.map { ActivityItem(project: name, row: $0) })
             } catch { unavailable += 1 }
+            job?.completedUnitCount += 1
         }
+        if job?.isCancelled == true { return }
         items.sort { a, b in
             switch (a.row.change?.time, b.row.change?.time) {
             case let (x?, y?) where x != y: return x > y
@@ -878,7 +895,85 @@ struct ActivityView: View {
     }
 }
 
+// The main thread owns the job identity. A worker only sees immutable inputs
+// and its own thread-safe Progress. A cancelled result can never be applied.
+final class ArchiveReader: ObservableObject {
+    @Published private(set) var current: Progress?
+
+    func cancel() {
+        dispatchPrecondition(condition: .onQueue(.main))
+        current?.cancel()
+        current = nil
+    }
+
+    func start<T>(total: Int, read: @escaping (Progress) -> T, apply: @escaping (T) -> Void) {
+        cancel()
+        let job = Progress(totalUnitCount: Int64(total))
+        current = job
+        DispatchQueue.global(qos: .userInitiated).async {
+            let result = read(job)
+            DispatchQueue.main.async { [weak self] in
+                guard let self = self, self.current === job, !job.isCancelled else { return }
+                self.current = nil
+                apply(result)
+            }
+        }
+    }
+
+    func dashboard(names: [String], book: Notebook) {
+        let store = book.store
+        start(total: names.count, read: { job in
+            var drafts = [Int: Draft]()
+            var unavailable = Set<Int>()
+            for (index, name) in names.enumerated() {
+                if job.isCancelled { break }
+                do { drafts[index] = try store.load(name, job: job) }
+                catch { unavailable.insert(index) }
+                job.completedUnitCount += 1
+            }
+            return (drafts, unavailable)
+        }) { result in
+            book.drafts = result.0
+            book.unavailable = result.1
+        }
+    }
+}
+
+struct ReadIndicator: View {
+    let title: String
+    let job: Progress
+    @State private var count: Int64 = 0
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text(title).bold()
+                Spacer()
+                Text("\(count) di \(job.totalUnitCount) progetti").monospacedDigit()
+            }
+            ProgressView(value: Double(count), total: Double(max(1, job.totalUnitCount)))
+                .accessibilityLabel(title)
+        }
+        .onAppear { count = job.completedUnitCount }
+        .onReceive(Timer.publish(every: 0.08, on: .main, in: .common).autoconnect()) { _ in
+            count = job.completedUnitCount
+        }
+    }
+}
+
 struct Projects: View {
+    @ObservedObject var reader: ArchiveReader
+    @State private var browsing = false
+
+    private func openActivity() {
+        let names = model.names
+        let store = book.store
+        browsing = true
+        reader.start(total: names.count, read: { job in
+            ActivityLog(names: names, store: store, job: job)
+        }) { activity = $0 }
+    }
+
     @State private var activity: ActivityLog?
     @ObservedObject var model: ProjectList
     @ObservedObject var book: Notebook
@@ -886,14 +981,30 @@ struct Projects: View {
     var body: some View {
         let results = model.results
         VStack(alignment: .leading, spacing: 9) {
-            if let log = activity {
+            if browsing {
                 HStack {
                     Text("Attività").font(.largeTitle).bold()
                     Spacer()
-                    Button("Aggiorna") { activity = ActivityLog(names: model.names, store: book.store) }
-                    Button(model.showToday ? "Torna a Oggi" : "Dashboard") { activity = nil }
+                    Button("Aggiorna", action: openActivity).disabled(reader.current != nil)
+                    Button(model.showToday ? "Torna a Oggi" : "Dashboard") {
+                        reader.cancel()
+                        browsing = false
+                        activity = nil
+                    }
                 }
-                ActivityView(log: log, today: model.today)
+                if let job = reader.current {
+                    ReadIndicator(title: activity == nil ? "Caricamento attività" :
+                        "Aggiornamento · dati precedenti visibili", job: job)
+                }
+                if let log = activity {
+                    ActivityView(log: log, today: model.today)
+                } else { Spacer() }
+            } else if let job = reader.current {
+                Text("I miei progetti").font(.largeTitle).bold()
+                ReadIndicator(title: "Caricamento schede", job: job)
+                TextField("Cerca per nome", text: $model.query)
+                Text("\(results.count) cartelle · Le schede saranno disponibili a lettura conclusa.")
+                Spacer()
             } else {
                 dashboard(results)
             }
@@ -910,7 +1021,7 @@ struct Projects: View {
                 Text(model.showToday ? "Oggi" : "I miei progetti").font(.largeTitle).bold()
                 Spacer()
                 Label("Cartelle in sola lettura", systemImage: "lock.fill").foregroundColor(.secondary)
-                Button(action: { activity = ActivityLog(names: model.names, store: book.store) }) {
+                Button(action: openActivity) {
                     Label("Attività", systemImage: "clock")
                 }
                 Button(action: { model.showToday.toggle() }) {
@@ -1298,10 +1409,12 @@ if check {
     store = NoteStore(path: String(cString: home) + "/.ai-command-center-cards")
 }
 let book = Notebook(store: store)
-let model = ProjectList(names: names, book: book)
+let model = ProjectList(names: names, book: book, preload: false)
+let reader = ArchiveReader()
+reader.dashboard(names: names, book: book)
 delegate.book = book
 window.delegate = delegate
-let view = Projects(model: model, book: book)
+let view = Projects(reader: reader, model: model, book: book)
 window.contentView = NSHostingView(rootView: view)
 window.center()
 window.makeKeyAndOrderFront(nil)

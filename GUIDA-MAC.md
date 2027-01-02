@@ -13,8 +13,10 @@ Nel Finder apri **Projects → AI-Command-Center**. I due comandi sono separati.
 
 1. Fai doppio clic su **I miei progetti.command**. Lascia aperto il Terminale
    durante l'avvio. Al primo avvio Swift può impiegare qualche secondo.
-2. Nella finestra **AI Command Center · Personale** controlla che compaia
-   **Cartelle in sola lettura**. Scrivi una parte del nome in **Cerca per nome**.
+2. Nella finestra **AI Command Center · Personale**, durante **Caricamento schede**,
+   la barra indica quanti progetti sono stati esaminati. Puoi già scrivere in
+   **Cerca per nome**. Al termine compaiono **Cartelle in sola lettura**, le
+   schede e i conteggi. La ricerca rimane attiva.
    Il contatore indica quante cartelle corrispondono sul totale.
 3. Fai clic su un nome. Sotto l’elenco compare la **Scheda progetto** con
    il nome completo della cartella. Per i nomi lunghi puoi scorrere la scheda.
@@ -83,6 +85,9 @@ per tutti i progetti presenti nell’elenco all’apertura, anche se li avevi
 nascosti con un filtro. Le più recenti sono in alto. Le revisioni senza data
 di registrazione sono in fondo e puoi trovarle con **Senza data**.
 
+- La barra conta i progetti esaminati, anche quelli senza attività. Una cartella
+  con molte revisioni può richiedere più tempo. Nel frattempo puoi tornare
+  alla dashboard o a **Oggi** per interrompere la lettura.
 - Oltre 120 risultati, usa **Precedente**, **Successiva** o il menu **Pagina**
   per saltare direttamente a un intervallo. La ricerca e i filtri agiscono
   sull’intero storico e riportano alla prima pagina.
@@ -96,8 +101,9 @@ di registrazione sono in fondo e puoi trovarle con **Senza data**.
   uno. Salvataggi manuali, rinvii e modifiche allo stato del progetto non contano.
   I sette giorni includono oggi e i sei giorni precedenti sul Mac.
 - **Reimposta** ripristina lo storico completo. **Aggiorna** rilegge l’archivio
-  delle schede locali mantenendo i filtri. Per aggiornare anche l’elenco delle
-  cartelle, riapri la finestra principale.
+  delle schede locali mantenendo i filtri. Durante l’aggiornamento restano
+  visibili i dati precedenti. Attendi che la barra scompaia per consultare i
+  nuovi dati. Per aggiornare l’elenco delle cartelle, riapri la finestra.
 
 La vista è in sola lettura. Non include cartelle rinominate sotto il vecchio
 nome o cartelle assenti. Se una scheda non si può leggere, compare un avviso
