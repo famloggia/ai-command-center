@@ -1,0 +1,17 @@
+{
+  "revision": "53af9f55d995e6ec7124cec99cf914aa4f13efa3",
+  "verified_main": "92c69c4262e9e42036970b26873f639f946facb8",
+  "main_tests": 621,
+  "compare_runs": 3,
+  "field_pairs_per_open": 5,
+  "refresh_with_new_version": 2,
+  "refresh_with_missing_revision": 1,
+  "draft_base_and_conflict_preserved": 3,
+  "unexpected_archive_byte_changes": 0,
+  "two_process_runs": 3,
+  "focused_tests": 5,
+  "manual_visual_confirmation": false,
+  "personal_scan": false,
+  "accepted": false,
+  "release_published": false
+}

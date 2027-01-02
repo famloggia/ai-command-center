@@ -139,6 +139,21 @@ L’app protegge le modifiche bloccando il salvataggio e le azioni rapide
 sulla scheda interessata. Copia le modifiche prima di chiudere la finestra
 e confrontale con la versione salvata alla riapertura.
 
+### Confrontare una bozza con la scheda salvata
+
+Quando hai modifiche non salvate, premi **Confronta** nella scheda.
+A sinistra trovi la **Bozza locale**, a destra la versione letta dal Mac
+con il suo numero. **Valori diversi** segnala i campi che cambiano.
+Il trattino indica un campo vuoto. Puoi selezionare il testo per copiarlo.
+
+Se qualcuno salva mentre il confronto è aperto, premi **Aggiorna** per
+rileggere la versione su disco. Se lo storico è incompleto, il confronto
+lascia spazio all’avviso. **Torna alla scheda** riporta alla tua bozza.
+Nessuno di questi comandi salva, unisce o sostituisce le modifiche.
+
+La bozza rimane in memoria. Se c’è un conflitto, copiala prima di chiudere
+la finestra. Il confronto non sblocca il salvataggio su una versione superata.
+
 ### Se compare «Storico incompleto»
 
 Il messaggio indica la prima revisione mancante. Per esempio, se la scheda

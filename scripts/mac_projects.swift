@@ -747,7 +747,111 @@ struct QuickActions: View {
     }
 }
 
+// Value snapshots only. No binding to the editor or recovery path.
+struct CardComparison {
+    struct Field: Identifiable {
+        let id: String
+        let local: String
+        let disk: String
+        var differs: Bool { local != disk }
+    }
+
+    let revision: Int
+    let fields: [Field]
+
+    init(_ draft: Draft, latest: Draft) {
+        revision = latest.revision
+        let left = draft.edit, right = latest.saved
+        fields = [
+            Field(id: "Descrizione", local: left.description, disk: right.description),
+            Field(id: "Stato", local: left.phase.rawValue, disk: right.phase.rawValue),
+            Field(id: "Priorità", local: left.priority.rawValue, disk: right.priority.rawValue),
+            Field(id: "Prossima azione", local: left.nextAction ?? "", disk: right.nextAction ?? ""),
+            Field(id: "Scadenza", local: left.due ?? "", disk: right.due ?? "")
+        ]
+    }
+}
+
+struct CompareSheet: View {
+    let store: NoteStore
+    let name: String
+    let draft: Draft
+    let close: () -> Void
+    @StateObject private var reader = ArchiveReader()
+    @State private var comparison: CardComparison?
+    @State private var problem: ReadProblem?
+    @State private var highest = 0
+
+    private func refresh() {
+        let archive = store, project = name, snapshot = draft
+        let minimum = max(highest, snapshot.revision)
+        comparison = nil
+        problem = nil
+        reader.start(total: 1, read: { job in
+            Result { try archive.load(project, job: job, minimum: minimum) }
+        }) { result in
+            switch result {
+            case .success(let latest):
+                highest = latest.revision
+                comparison = CardComparison(snapshot, latest: latest)
+            case .failure(let error): problem = ReadProblem(error)
+            }
+        }
+    }
+
+    private func value(_ text: String) -> some View {
+        Text(verbatim: text.isEmpty ? "—" : text)
+            .textSelection(.enabled)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Confronta · Solo lettura").font(.title2).bold()
+            Text(verbatim: name).lineLimit(2).help(name)
+            if let data = comparison {
+                HStack(spacing: 20) {
+                    Text("Bozza locale").frame(maxWidth: .infinity, alignment: .leading)
+                    Text(data.revision == 0 ? "Nessuna versione salvata" : "Sul Mac · Versione \(data.revision)")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }.font(.headline).padding(.trailing, 10)
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 8) {
+                        ForEach(data.fields) { field in
+                            Divider()
+                            Text(verbatim: field.id + (field.differs ? " · Valori diversi" : ""))
+                                .font(.headline).foregroundColor(field.differs ? .accentColor : .secondary)
+                            HStack(alignment: .top, spacing: 20) {
+                                value(field.local)
+                                value(field.disk)
+                            }
+                        }
+                    }.padding(.trailing, 10)
+                }
+            } else if let error = problem {
+                Text(verbatim: error.title).foregroundColor(.red)
+                Text("Confronto non disponibile. La bozza resta nella scheda.")
+                Spacer()
+            } else {
+                ProgressView("Lettura della versione salvata")
+                Spacer()
+            }
+            Text("Aggiorna per rileggere il disco. La bozza resta in memoria fino alla chiusura della finestra.")
+                .font(.callout).foregroundColor(.secondary)
+            HStack {
+                Button("Aggiorna", action: refresh).disabled(reader.current != nil)
+                Spacer()
+                Button("Torna alla scheda", action: close)
+            }
+        }.padding(20).frame(width: 620, height: 480)
+            .onAppear(perform: refresh)
+            .onDisappear { reader.cancel() }
+    }
+}
+
 struct ProjectCard: View {
+    @State private var comparing = false
     let today: Date?
     @StateObject private var historyReader = ArchiveReader()
     @State private var historyVisible = false
@@ -762,6 +866,13 @@ struct ProjectCard: View {
             HStack {
                 Label("Scheda progetto", systemImage: "folder.fill").foregroundColor(.accentColor)
                 Spacer()
+                if !historyVisible, let draft = book.drafts[index], draft.dirty {
+                    Button("Confronta") { comparing = true }
+                        .disabled(book.writing != nil)
+                        .sheet(isPresented: $comparing) {
+                            CompareSheet(store: book.store, name: name, draft: draft) { comparing = false }
+                        }
+                }
                 Button(historyVisible ? "Torna alla scheda" : "Storico") {
                     historyVisible.toggle()
                     if historyVisible {
