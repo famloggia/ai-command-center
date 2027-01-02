@@ -76,6 +76,31 @@ prive di data di registrazione restano consultabili con il loro numero.
 Premi **Torna alla scheda** per riprendere la modifica. Lo storico è locale
 e non cifrato. Evita dati sensibili o credenziali.
 
+### Come consultare Attività
+
+Premi **Attività** dalla dashboard o da **Oggi**. Trovi le modifiche salvate
+per tutti i progetti presenti nell’elenco all’apertura, anche se li avevi
+nascosti con un filtro. Le più recenti sono in alto. Le revisioni senza data
+di registrazione sono in fondo e puoi trovarle con **Senza data**.
+
+- Cerca il nome del progetto o una parte del testo dell’azione.
+- Combina **Periodo** e **Tipo** per vedere, ad esempio, le azioni completate
+  negli ultimi sette giorni. Il periodo riguarda la data di registrazione
+  della modifica. La scadenza del progetto è indicata separatamente.
+- Premi **Completate oggi** o **Completate negli ultimi 7 giorni** per vedere
+  le azioni corrispondenti. I contatori includono tutti i progetti disponibili,
+  indipendentemente dai filtri. Ogni uso riuscito di **Azione completata** vale
+  uno. Salvataggi manuali, rinvii e modifiche allo stato del progetto non contano.
+  I sette giorni includono oggi e i sei giorni precedenti sul Mac.
+- **Reimposta** ripristina lo storico completo. **Aggiorna** rilegge l’archivio
+  delle schede locali mantenendo i filtri. Per aggiornare anche l’elenco delle
+  cartelle, riapri la finestra principale.
+
+La vista è in sola lettura. Non include cartelle rinominate sotto il vecchio
+nome o cartelle assenti. Se una scheda non si può leggere, compare un avviso
+e i conteggi riguardano solo le schede disponibili. Per tornare alla vista
+precedente premi **Dashboard** o **Torna a Oggi**.
+
 ### Come seguire le scadenze
 
 Azione e data sono facoltative e indipendenti. Le schede precedenti si aprono
