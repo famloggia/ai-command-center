@@ -1,0 +1,20 @@
+{
+  "revision": "b813dabcb09a211fffd91e77fd41fd512bd33ad8",
+  "verified_main": "092c6ce49b202fd5ac13f15ac37a8a5a8c59e1ff",
+  "main_tests": 621,
+  "compare_runs": 3,
+  "keyboard_parent_points": [620, 660],
+  "comparison_points": [580, 460],
+  "description_utf8_bytes": 3556,
+  "unbroken_action_characters": 512,
+  "selectable_read_only_values": 10,
+  "aligned_nonoverlapping_pairs": 5,
+  "keyboard_checks": ["open", "page_down", "page_up", "end", "home", "refresh", "escape"],
+  "draft_base_and_conflict_preserved": 3,
+  "unexpected_archive_byte_changes": 0,
+  "focused_tests": 5,
+  "voiceover_verified": false,
+  "personal_scan": false,
+  "accepted": false,
+  "release_published": false
+}

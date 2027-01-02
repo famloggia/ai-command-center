@@ -47,6 +47,17 @@ func navigate(_ sheet: NSWindow, content: NSView, done: @escaping () -> Void) {
           content.bounds.height <= root.bounds.height,
           doc.bounds.width <= scroll.documentVisibleRect.width + 1,
           doc.bounds.height > 3 * scroll.documentVisibleRect.height else { exit(61) }
+    // Check native selectable text, including the ends of unbroken values.
+    let cells = views(content).compactMap { $0 as? NSTextField }
+    guard cells.count == 10, cells.allSatisfy({ $0.isSelectable && !$0.isEditable }) else { exit(66) }
+    for pair in shown.values {
+        guard let left = cells.first(where: { $0.stringValue == pair[0] }),
+              let right = cells.first(where: { $0.stringValue == pair[1] }) else { exit(67) }
+        let a = left.convert(left.bounds, to: content)
+        let b = right.convert(right.bounds, to: content)
+        guard a.minX >= 0, a.maxX < b.minX, b.maxX <= content.bounds.width,
+              abs(a.minY - b.minY) < 1 else { exit(68) }
+    }
     let bottom = doc.bounds.height - scroll.documentVisibleRect.height
     let steps: [(UInt16, String, (CGFloat) -> Bool)] = [
         (121, "\u{F72D}", { $0 > 0 && $0 < bottom }),
