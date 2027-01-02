@@ -9,15 +9,75 @@ let expected = Note(
   description: "Attività di prova", phase: .active, priority: .high, nextAction: "Inviare bozza",
   due: "30/03/2027")
 let saving = CommandLine.arguments[2] == "save"
-func click(_ point: NSPoint) {
+func click(_ point: NSPoint, in target: NSWindow = window) {
   for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
     guard
       let event = NSEvent.mouseEvent(
         with: type, location: point, modifierFlags: [],
-        timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+        timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: target.windowNumber,
         context: nil, eventNumber: 1, clickCount: 1, pressure: 1)
     else { exit(7) }
     app.postEvent(event, atStart: false)
+  }
+}
+
+func checkQuickButtons(_ root: NSView) {
+  let index = 0
+  let name = names[index]
+  book.drafts[index]?.edit = Note(
+    phase: .active, priority: .high, nextAction: "Provare", due: "01/01/2001")
+  book.save(index, name: name)
+  model.today = Date()
+  model.showToday = true
+  model.selection = index
+  later {
+    guard
+      let editor = all(root).compactMap({ $0 as? NSTextView }).first(where: { !$0.isFieldEditor })
+    else { exit(106) }
+    let frame = editor.convert(editor.bounds, to: nil)
+    let y = frame.maxY + 43
+    click(NSPoint(x: frame.minX + 65, y: y))
+    later {
+      guard book.drafts[index]?.revision == 2, book.drafts[index]?.saved.nextAction == nil else {
+        exit(107)
+      }
+      click(NSPoint(x: frame.minX + 220, y: y))
+      later {
+        guard book.drafts[index]?.revision == 3,
+          book.drafts[index]?.saved.due == Note().tomorrow(from: Date())
+        else { exit(108) }
+        click(NSPoint(x: frame.minX + 380, y: y))
+        later {
+          guard let sheet = window.attachedSheet, let content = sheet.contentView,
+            let field = all(content).compactMap({ $0 as? NSTextField }).first(where: {
+              $0.placeholderString == "Cosa fare"
+            }),
+            sheet.makeFirstResponder(field), let input = field.currentEditor() as? NSTextView
+          else { exit(109) }
+          input.insertText("Confermare", replacementRange: NSRange(location: 0, length: 0))
+          sheet.makeFirstResponder(nil)
+          later {
+            click(NSPoint(x: content.bounds.width - 80, y: 35), in: sheet)
+            later {
+              guard window.attachedSheet == nil,
+                book.drafts[index]?.saved.nextAction == "Confermare",
+                let rows = try? store.history(name), rows.count == 4, rows[2].action == "Provare"
+              else { exit(110) }
+              click(NSPoint(x: frame.maxX - 155, y: frame.maxY + 131))
+              later {
+                let views = all(root)
+                guard model.selection == index,
+                  !views.contains(where: { ($0 as? NSTextView)?.isFieldEditor == false }),
+                  views.contains(where: { $0 is NSScrollView && abs($0.frame.height - 200) < 2 })
+                else { exit(111) }
+                print("PASS quick buttons and archived completion")
+                window.performClose(nil)
+              }
+            }
+          }
+        }
+      }
+    }
   }
 }
 
@@ -33,12 +93,14 @@ func checkToday(_ root: NSView) {
       list.selectRowIndexes(IndexSet(integer: 0), byExtendingSelection: false)
       later {
         let fields = all(root).compactMap { $0 as? NSTextField }
-        guard model.selection == 1, fields.contains(where: { $0.stringValue == expected.nextAction })
+        guard model.selection == 1,
+          fields.contains(where: { $0.stringValue == expected.nextAction })
         else { exit(98) }
         click(button)
         later {
           guard !model.showToday, model.results == [0], model.query == "Prova A",
-            model.selection == nil else { exit(99) }
+            model.selection == nil
+          else { exit(99) }
           print("PASS today entry, project selection, action and previous search")
           window.performClose(nil)
         }
@@ -121,6 +183,10 @@ later {
   guard let root = window.contentView, let list = all(root).compactMap({ $0 as? NSTableView }).first
   else { exit(2) }
   model.today = Deadline.parse("28/03/2027")!
+  if CommandLine.arguments[2] == "quick" {
+    checkQuickButtons(root)
+    return
+  }
   if CommandLine.arguments[2] == "summary" {
     checkSummary(root)
     return
