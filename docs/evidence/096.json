@@ -1,0 +1,19 @@
+{
+  "revision": "0544897ad91a1b803d44f72f25da444da298ab08",
+  "verified_main": "b77b08d521e1a7e657e45ec0f76f5fa9fe5840d3",
+  "main_tests": 621,
+  "focused_tests": 5,
+  "general_ui_passed_on_rerun": true,
+  "difference_entry_points": ["compare", "resolve", "preview"],
+  "native_difference_runs": 3,
+  "native_compare_runs": 3,
+  "navigation_sequence": [1, 2, 1, 3],
+  "highlight_background_checked": true,
+  "last_line_checked": 321,
+  "unbroken_run_length": 4050,
+  "preview_choice_retained": true,
+  "unexpected_revisions": 0,
+  "personal_scan": false,
+  "accepted": false,
+  "release_published": false
+}
