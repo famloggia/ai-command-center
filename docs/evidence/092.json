@@ -1,0 +1,19 @@
+{
+  "revision": "0eb95551e6ed9ce5684343ac89fb048c27e32501",
+  "verified_main": "f155d4fe291fc55a45b60d127bb459b89f371074",
+  "main_tests": 621,
+  "focused_tests": 5,
+  "synthetic_sheet_opened": true,
+  "initial_voiceover_enabled": false,
+  "listener_confirmation": "owner confirmed columns, reading order, Luna/Sole and both empty fields",
+  "voiceover_verified": true,
+  "audio_recorded": false,
+  "personal_scan": false,
+  "accepted": false,
+  "release_published": false,
+  "voiceover_detected_in_focused_sheet": true,
+  "final_voiceover_enabled": false,
+  "expected_revisions_only": true,
+  "archive_bytes_unchanged_on_dismissal": true,
+  "draft_persisted": false
+}

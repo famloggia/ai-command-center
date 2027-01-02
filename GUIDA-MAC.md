@@ -163,6 +163,35 @@ Nessuno di questi comandi salva, unisce o sostituisce le modifiche.
 La bozza rimane in memoria. Se c’è un conflitto, copiala prima di chiudere
 la finestra. Il confronto non sblocca il salvataggio su una versione superata.
 
+### Prova facoltativa con VoiceOver
+
+Dal Terminale nella cartella di AI Command Center esegui
+`python3 -m scripts.check_mac_scale --voiceover`. Si apre **ACC · Prova
+VoiceOver** con una scheda fittizia. La prova non apre progetti personali,
+non registra audio e non modifica le impostazioni del Mac.
+
+1. Porta in primo piano la prova. Se VoiceOver è già attivo, lascialo attivo.
+   Altrimenti premi **⌘ F5** (su alcune tastiere anche **Fn**).
+2. Avanza con **Ctrl ⌥ →**. Per entrare in un gruppo premi **Ctrl ⌥ ⇧ ↓**.
+   Verifica che la voce distingua il nome del campo e la colonna di ogni valore.
+   Controlla prima la bozza, poi la versione salvata per ogni riga.
+
+   | Campo | Bozza locale | Versione salvata |
+   | --- | --- | --- |
+   | Descrizione | Luna | Sole |
+   | Stato | In corso | In pausa |
+   | Priorità | Alta | Bassa |
+   | Prossima azione | Telefonare | Campo vuoto |
+   | Scadenza | Campo vuoto | 10/04/2027 |
+
+3. Se hai attivato VoiceOver per la prova, disattivalo con gli stessi tasti.
+   Torna alla finestra di prova e premi **Esc** o **Torna alla scheda**.
+   La prova termina controllando che le versioni siano rimaste intatte.
+
+Il rilevamento di VoiceOver non conferma cosa hai sentito. Per segnalare
+un problema indica solo la riga fittizia e l’eventuale parola mancante.
+Non inviare registrazioni o nomi di progetti personali.
+
 ### Se compare «Storico incompleto»
 
 Il messaggio indica la prima revisione mancante. Per esempio, se la scheda

@@ -7,7 +7,7 @@ import tempfile
 
 
 def main():
-    modes = ([], ["--mixed"], ["--saves"], ["--windows"], ["--compare"])
+    modes = ([], ["--mixed"], ["--saves"], ["--windows"], ["--compare"], ["--voiceover"])
     if sys.platform != "darwin" or sys.argv[1:] not in modes:
         return 2
     root = Path(__file__).resolve().parents[1]
@@ -19,6 +19,8 @@ def main():
     test = (root / f"tests/mac_{mode}.swift").read_text()
     controls = (root / "tests/mac_archive_controls.swift").read_text()
     title = "ACC · Archivi disomogenei simulati" if mode == "mixed" else "ACC · 10 000 attività simulate"
+    if mode == "voiceover":
+        title = "ACC · Prova VoiceOver"
     if mode == "compare":
         title = "ACC · Confronto simulato"
         # Observe rendered SwiftUI rows in the isolated copy only.
@@ -46,6 +48,11 @@ def main():
     work = Path(tempfile.mkdtemp(prefix="acc-scale-"))
     script = work / "scale.swift"
     script.write_text(program)
+
+    if mode == "voiceover":
+        # A listener controls the screen reader and dismisses the sheet.
+        return subprocess.run(["/usr/bin/swift", str(script), str(work / "notes")],
+                              stdin=subprocess.DEVNULL).returncode
 
     def launch(archive, index):
         result = subprocess.run(["/usr/bin/swift", str(script), str(archive), str(index)],
