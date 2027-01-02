@@ -1,0 +1,25 @@
+{
+  "revision": "ed1f709f4e73ff30c7e4255e33fdb22119795262",
+  "verified_main": "5b99040bef3c4f740f76390a2a17db8658db2461",
+  "main_tests": 621,
+  "synthetic_projects": 100,
+  "revisions_per_project": 100,
+  "duration_ms": {
+    "dashboard_with_query": [791,581,781],
+    "activity": [662,605,591],
+    "refresh": [440,464,462]
+  },
+  "distinct_intermediate_native_bar_values": {
+    "dashboard": [8,5,8],
+    "interrupted_activity": [2,2,2],
+    "activity": [6,5,5],
+    "refresh": [5,5,5]
+  },
+  "query_during_startup": true,
+  "cancel_and_reopen": true,
+  "previous_page_visible_during_refresh": true,
+  "superseded_result_ignored": true,
+  "personal_scan": false,
+  "accepted": false,
+  "release_published": false
+}
