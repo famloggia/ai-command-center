@@ -1,0 +1,17 @@
+{
+  "revision": "a7f3769d12d45ae3e12ecb9a26aa27e940e80d3e",
+  "verified_main": "cc99801a60cb38a349d1523526d0dfb39a2acb98",
+  "main_tests": 621,
+  "focused_subset": 5,
+  "scope": "synthetic-quick-actions",
+  "native_quick_buttons_checked": 3,
+  "history_opened": true,
+  "completed_text_retained": true,
+  "draft_and_stale_window_protection": true,
+  "duplicate_prevention": true,
+  "legacy_revision_unchanged": true,
+  "compact_window_probe": true,
+  "personal_scan": false,
+  "accepted": false,
+  "release_published": false
+}
