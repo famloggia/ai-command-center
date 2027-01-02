@@ -1,4 +1,5 @@
 """Run the actual Mac views against a new, private synthetic archive."""
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import subprocess
 import sys
@@ -6,7 +7,7 @@ import tempfile
 
 
 def main():
-    if sys.platform != "darwin" or sys.argv[1:] not in ([], ["--mixed"], ["--saves"]):
+    if sys.platform != "darwin" or sys.argv[1:] not in ([], ["--mixed"], ["--saves"], ["--windows"]):
         return 2
     root = Path(__file__).resolve().parents[1]
     source = (root / "scripts/mac_projects.swift").read_text()
@@ -17,6 +18,13 @@ def main():
     test = (root / f"tests/mac_{mode}.swift").read_text()
     controls = (root / "tests/mac_archive_controls.swift").read_text()
     title = "ACC · Archivi disomogenei simulati" if mode == "mixed" else "ACC · 10 000 attività simulate"
+    if mode == "windows":
+        title = "ACC · Finestre simulate"
+        # Synchronize only the generated copy, after both full validations.
+        create = r'        let fd = openat(dir, "\(key(name)).\(next)", O_WRONLY | O_CREAT | O_EXCL'
+        if source.count(create) != 1:
+            raise SystemExit("STOP exclusive creation point changed")
+        source = source.replace(create, "        beforeCreate(name)\n" + create)
     program = "\n".join([
         source[:source.index("let check =")],
         window.replace("AI Command Center · Personale", title),
@@ -27,9 +35,9 @@ def main():
     work = Path(tempfile.mkdtemp(prefix="acc-scale-"))
     script = work / "scale.swift"
     script.write_text(program)
-    for run in range(3):
-        archive = work / (f"notes-{run}" if mode != "scale" else "notes")
-        result = subprocess.run(["/usr/bin/swift", str(script), str(archive), str(run)],
+
+    def launch(archive, index):
+        result = subprocess.run(["/usr/bin/swift", str(script), str(archive), str(index)],
                                 stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                                 stderr=subprocess.PIPE, text=True, timeout=90)
         if result.stderr:
@@ -38,7 +46,19 @@ def main():
             raise SystemExit("STOP reentrant table update")
         print(result.stdout, flush=True)
         if result.returncode or not result.stdout.endswith(f"PASS {mode}\n"):
-            raise SystemExit(f"STOP scale run {run + 1} ({result.returncode})")
+            raise SystemExit(f"STOP {mode} instance {index} ({result.returncode})")
+        return result.stdout
+
+    for run in range(3):
+        archive = work / (f"notes-{run}" if mode != "scale" else "notes")
+        if mode == "windows":
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                output = "".join(pool.map(lambda side: launch(archive, side), (0, 1)))
+            for marker in ("PASS exclusive winner", "PASS conflict", "PASS stale completion"):
+                if output.count(marker) != 1:
+                    raise SystemExit(f"STOP unexpected result for {marker}")
+        else:
+            launch(archive, run)
     return 0
 
 

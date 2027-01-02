@@ -198,7 +198,15 @@ parte del nome. Accanto alla ricerca vedi quanti progetti soddisfano tutti i cri
   ricerca e filtri e ripristina l’ordine alfabetico senza cambiare le bozze.
 
 All’apertura la dashboard carica le schede corrispondenti dall’archivio locale.
-Per vedere le modifiche salvate in un’altra finestra, salva le bozze e riapri.
+Se lavori in due finestre, ciascuna conserva la propria copia in memoria.
+Se modifichi la stessa scheda in entrambe, solo il primo salvataggio riesce.
+Nell’altra finestra la bozza resta disponibile anche se cambi scheda.
+**Riprova** aggiorna una scheda in conflitto se non hai modifiche in sospeso.
+Se hai una bozza, copiala prima di chiudere. Riapri la finestra, confronta
+i due testi e riporta le modifiche che vuoi tenere. Non c’è unione automatica.
+
+Se **Azione completata** viene bloccata perché l’azione è cambiata altrove,
+premi **Riprova** e controlla la nuova azione prima di confermarla.
 
 ### Dove restano i dati
 
@@ -209,8 +217,6 @@ Lo stato è una tua annotazione e non cambia le attività su GitHub.
 
 La scheda è associata al nome esatto della cartella. Se cambi nome, vedrai
 una scheda nuova. Riutilizzando il vecchio nome ritroverai le note precedenti.
-Se due finestre modificano la stessa versione, solo la prima può salvarla.
-In caso di conflitto, conserva la bozza prima di riaprire la finestra.
 Se l'archivio non è disponibile, lascia intatte le protezioni.
 
 ### Cosa viene letto
