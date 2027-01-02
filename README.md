@@ -1,8 +1,8 @@
 # AI Command Center
 
 **Sul Mac** fai doppio clic su **I miei progetti.command** per vedere le
-cartelle di `~/Projects` in sola lettura. Filtra la dashboard per stato e
-priorità, ordina le righe o cerca un nome. Salva le schede sul Mac senza
+cartelle di `~/Projects` in sola lettura. Seleziona un contatore per stato o alta
+priorità, combina i filtri o cerca un nome. Salva le schede sul Mac senza
 aprire file del progetto. Per i dati di esempio usa
 **Avvia AI Command Center.command**. [Guida in italiano](GUIDA-MAC.md).
 

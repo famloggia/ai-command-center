@@ -1,4 +1,4 @@
-"""Run two native Mac windows against one fresh synthetic archive."""
+"""Run native Mac checks against one fresh synthetic archive."""
 from pathlib import Path
 import subprocess
 import sys
@@ -29,6 +29,7 @@ def main():
     script.write_text(program)
     checks = {
         "save": ["PASS editor, both menus and save click"],
+        "summary": ["PASS all summary buttons and visible rows"],
         "reload": ["PASS dashboard controls after relaunch", "PASS fields after relaunch",
                    "PASS draft warning, return, saved version unchanged"],
     }

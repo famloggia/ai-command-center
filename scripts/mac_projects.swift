@@ -153,6 +153,33 @@ enum ProjectOrder: String, CaseIterable {
     case name = "Nome A–Z", reverse = "Nome Z–A", priority = "Priorità", phase = "Stato"
 }
 
+enum SummaryFilter: Hashable {
+    case total, phase(Phase), high
+
+    static let tiles: [SummaryFilter] = [
+        .total, .phase(.planned), .phase(.active), .phase(.paused),
+        .phase(.finished), .phase(.unset), .high
+    ]
+
+    var title: String {
+        switch self {
+        case .total: return "Totale"
+        case .phase(.finished): return "Completati"
+        case .phase(let phase): return phase.rawValue
+        case .high: return "Alta priorità"
+        }
+    }
+
+    var phaseFilter: String {
+        if case .phase(let phase) = self { return phase.rawValue }
+        return ProjectList.allPhases
+    }
+
+    var priorityFilter: String {
+        self == .high ? Priority.high.rawValue : ProjectList.allPriorities
+    }
+}
+
 // IDs stay tied to the initial alphabetical snapshot, including after sorting.
 final class ProjectList: ObservableObject {
     let names: [String]
@@ -171,10 +198,29 @@ final class ProjectList: ObservableObject {
         for index in names.indices { book.load(index, name: names[index]) }
     }
 
-    func reset() {
+    // Global counts stay stable during searches. A high priority can overlap any phase.
+    var counts: [SummaryFilter: Int] {
+        var totals: [SummaryFilter: Int] = [.total: names.count]
+        for index in names.indices {
+            guard let saved = book.drafts[index]?.saved else { continue }
+            totals[.phase(saved.phase), default: 0] += 1
+            if saved.priority == .high { totals[.high, default: 0] += 1 }
+        }
+        return totals
+    }
+
+    func show(_ filter: SummaryFilter) {
         query = ""
-        phase = Self.allPhases
-        priority = Self.allPriorities
+        phase = filter.phaseFilter
+        priority = filter.priorityFilter
+    }
+
+    func isShowing(_ filter: SummaryFilter) -> Bool {
+        query.isEmpty && phase == filter.phaseFilter && priority == filter.priorityFilter
+    }
+
+    func reset() {
+        show(.total)
         order = .name
     }
 
@@ -225,6 +271,41 @@ final class ProjectList: ObservableObject {
     var selectedName: String? {
         guard let index = selection, names.indices.contains(index), matches(index) else { return nil }
         return names[index]
+    }
+}
+
+struct DashboardSummary: View {
+    @ObservedObject var model: ProjectList
+    let counts: [SummaryFilter: Int]
+
+    var body: some View {
+        HStack(spacing: 6) {
+            ForEach(SummaryFilter.tiles, id: \.self) { filter in
+                let selected = model.isShowing(filter)
+                let count = counts[filter, default: 0]
+                Button(action: { model.show(filter) }) {
+                    VStack(spacing: 2) {
+                        HStack(spacing: 4) {
+                            if filter == .high {
+                                Image(systemName: "flag.fill").font(.caption).foregroundColor(.orange)
+                            }
+                            Text(String(count)).font(.title2).bold().monospacedDigit()
+                        }
+                        Text(verbatim: filter.title).font(.caption).lineLimit(1).minimumScaleFactor(0.8)
+                    }
+                    .frame(maxWidth: .infinity).padding(.vertical, 6)
+                    .background(selected ? Color.accentColor.opacity(0.15) : Color.secondary.opacity(0.08))
+                    .cornerRadius(8)
+                    .overlay(RoundedRectangle(cornerRadius: 8)
+                        .stroke(selected ? Color.accentColor : Color.clear, lineWidth: 1.5))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text(verbatim: "\(filter.title), \(count)"))
+                .accessibilityAddTraits(selected ? .isSelected : [])
+                .help("Mostra il gruppo al posto della ricerca e dei filtri attuali")
+            }
+        }
     }
 }
 
@@ -321,7 +402,7 @@ struct Projects: View {
                 Spacer()
                 Label("Cartelle in sola lettura", systemImage: "lock.fill").foregroundColor(.secondary)
             }
-            Text("Stato e priorità salvati sul Mac").foregroundColor(.secondary)
+            DashboardSummary(model: model, counts: model.counts)
             HStack {
                 Image(systemName: "magnifyingglass")
                 TextField("Cerca per nome", text: $model.query)
@@ -432,6 +513,17 @@ func checkDashboard(_ store: NoteStore) {
         records.drafts[index]?.edit = Note(phase: phase, priority: priority)
         records.save(index, name: dashboard.names[index])
     }
+    let initial: [SummaryFilter: [Int]] = [
+        .total: [0, 1, 2, 3, 4], .phase(.planned): [], .phase(.active): [1, 2],
+        .phase(.paused): [0], .phase(.finished): [], .phase(.unset): [3], .high: [1, 2]
+    ]
+    for filter in SummaryFilter.tiles {
+        dashboard.query = "nessun progetto"
+        dashboard.show(filter)
+        guard dashboard.results == initial[filter], dashboard.isShowing(filter),
+              dashboard.counts[filter, default: 0] == dashboard.results.count else { exit(50) }
+    }
+    dashboard.reset()
     dashboard.selection = 2
     dashboard.order = .priority
     guard dashboard.results == [1, 2, 0, 3, 4], dashboard.selectedName == "Betulla" else { exit(41) }
@@ -443,10 +535,12 @@ func checkDashboard(_ store: NoteStore) {
     guard dashboard.results == [1], dashboard.selection == nil else { exit(43) }
     dashboard.selection = 1
     records.drafts[1]?.edit.priority = .normal
-    guard dashboard.results == [1], dashboard.selectedName == "Acero" else { exit(44) }
+    guard dashboard.counts[.high] == 2, dashboard.results == [1], dashboard.selectedName == "Acero" else { exit(44) }
     records.save(1, name: dashboard.names[1])
     dashboard.reconcile()
-    guard dashboard.results.isEmpty, dashboard.selection == nil else { exit(45) }
+    guard dashboard.counts[.high] == 1, dashboard.results.isEmpty, dashboard.selection == nil else { exit(45) }
+    dashboard.show(.high)
+    guard dashboard.order == .reverse, dashboard.results == [2] else { exit(51) }
     dashboard.reset()
     dashboard.order = .priority
     guard dashboard.results == [2, 1, 0, 3, 4] else { exit(46) }
@@ -456,6 +550,15 @@ func checkDashboard(_ store: NoteStore) {
     guard dashboard.results == [3] else { exit(48) }
     dashboard.reset()
     guard dashboard.results == [0, 1, 2, 3, 4] else { exit(49) }
+    let empty = ProjectList(names: [], book: Notebook(store: store))
+    guard SummaryFilter.tiles.allSatisfy({ empty.counts[$0, default: 0] == 0 }) else { exit(52) }
+    dashboard.selection = 3
+    records.drafts[3]?.edit.phase = .finished
+    dashboard.show(.phase(.finished))
+    guard dashboard.selection == nil, dashboard.results.isEmpty, records.drafts[3]?.dirty == true else { exit(53) }
+    records.save(3, name: dashboard.names[3])
+    guard dashboard.results == [3], dashboard.counts[.phase(.finished)] == 1 else { exit(54) }
+    print("PASS summary counts, shortcuts, overlaps, drafts and empty list")
     print("PASS saved filters, sort, ties, isolation, draft, reset and unavailable card")
 }
 
