@@ -32,6 +32,27 @@ Nel Finder apri **Projects → AI-Command-Center**. I due comandi sono separati.
 6. Premi **Reimposta** per rivedere tutto. Chiudi la finestra con il pulsante
    rosso per terminare. Per aggiornare i nomi, riapri il comando.
 
+### Da dove iniziare oggi
+
+Premi **Oggi** in alto a destra. La vista usa tutte le schede disponibili,
+anche se nella dashboard avevi impostato una ricerca o dei filtri.
+
+1. Prima trovi gli **scaduti**, dalla scadenza più vecchia.
+2. Seguono i progetti **in scadenza** da oggi ai prossimi sei giorni.
+   La scritta **Scade oggi** distingue quelli in scadenza nella giornata.
+3. Infine trovi gli altri progetti ad **alta priorità**, prima quelli con
+   una data e poi quelli senza.
+
+A parità di data vengono prima le priorità più alte, poi vale l’ordine
+alfabetico. Ogni progetto compare una sola volta. I completati sono esclusi.
+Un avviso segnala se alcune schede non sono disponibili.
+
+La freccia indica la **prossima azione** salvata. Se leggi **Prossima azione
+da definire**, seleziona la riga, compila il campo e premi **Salva sul Mac**.
+Le bozze rimangono in memoria. Se salvi un progetto come completato, esce
+da **Oggi** e resta nella dashboard. Premi **Dashboard** per tornare alla
+ricerca, ai filtri e all’ordinamento precedenti.
+
 ### Come seguire le scadenze
 
 Azione e data sono facoltative e indipendenti. Le schede precedenti si aprono

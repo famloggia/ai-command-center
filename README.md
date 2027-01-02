@@ -2,6 +2,7 @@
 
 **Sul Mac** fai doppio clic su **I miei progetti.command** per vedere le
 cartelle di `~/Projects` in sola lettura. Aggiungi una prossima azione e una scadenza.
+Premi **Oggi** per vedere le prossime azioni in ordine di urgenza.
 Usa i contatori per stato, alta priorità o scadenza, oppure cerca un nome. Salva le schede sul Mac senza
 aprire file del progetto. Per i dati di esempio usa
 **Avvia AI Command Center.command**. [Guida in italiano](GUIDA-MAC.md).

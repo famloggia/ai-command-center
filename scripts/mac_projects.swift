@@ -44,6 +44,11 @@ struct Note: Codable, Equatable {
     var nextAction: String?
     var due: String?
 
+    var actionLabel: String {
+        let action = nextAction?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return action.isEmpty ? "Prossima azione da definire" : action
+    }
+
     var validationError: String? {
         if description.utf8.count > Self.maxBytes { return "Descrizione troppo lunga. Riduci il testo." }
         if (nextAction?.utf8.count ?? 0) > Self.maxActionBytes { return "Prossima azione troppo lunga. Riduci il testo." }
@@ -260,6 +265,7 @@ final class ProjectList: ObservableObject {
     @Published var priority = allPriorities { didSet { reconcile() } }
     @Published var today = Date() { didSet { reconcile() } }
     @Published var deadline: Deadline? { didSet { reconcile() } }
+    @Published var showToday = false { didSet { reconcile() } }
     @Published var order = ProjectOrder.name
     @Published var selection: Int?
 
@@ -304,6 +310,7 @@ final class ProjectList: ObservableObject {
 
     // Editing a draft must not move or hide its own row.
     private func matches(_ index: Int) -> Bool {
+        if showToday { return agendaItem(index) != nil }
         let saved = book.drafts[index]?.saved
         if let deadline = deadline, saved?.deadline(on: today) != deadline { return false }
         return (query.isEmpty || names[index].localizedCaseInsensitiveContains(query))
@@ -311,16 +318,27 @@ final class ProjectList: ObservableObject {
             && (priority == Self.allPriorities || saved?.priority.rawValue == priority)
     }
 
+    // Build one list from the original indices, even when urgency criteria overlap.
+    private func agendaItem(_ index: Int) -> (undated: Int, date: Date, priority: Int, index: Int)? {
+        guard let note = book.drafts[index]?.saved, note.phase != .finished,
+              note.priority == .high || note.deadline(on: today) != nil else { return nil }
+        return (note.due == nil ? 1 : 0, note.due.flatMap(Deadline.parse) ?? .distantFuture, priorityRank(note.priority), index)
+    }
+
+    private func priorityRank(_ value: Priority) -> Int {
+        switch value {
+        case .high: return 0
+        case .normal: return 1
+        case .low: return 2
+        case .unset: return 3
+        }
+    }
+
     private func rank(_ index: Int) -> Int {
         guard let saved = book.drafts[index]?.saved else { return 99 }
         switch order {
         case .priority:
-            switch saved.priority {
-            case .high: return 0
-            case .normal: return 1
-            case .low: return 2
-            case .unset: return 3
-            }
+            return priorityRank(saved.priority)
         case .phase:
             switch saved.phase {
             case .active: return 0
@@ -334,6 +352,9 @@ final class ProjectList: ObservableObject {
     }
 
     var results: [Int] {
+        if showToday {
+            return names.indices.compactMap(agendaItem).sorted { $0 < $1 }.map { $0.index }
+        }
         let rows = names.indices.filter(matches)
         switch order {
         case .name: return rows
@@ -465,6 +486,41 @@ struct ProjectCard: View {
     }
 }
 
+struct AgendaRow: View {
+    let name: String
+    let note: Note
+    let today: Date
+
+    private var reason: String {
+        switch note.deadline(on: today) {
+        case .overdue: return "Scaduto"
+        case .soon:
+            if let date = note.due.flatMap(Deadline.parse), Deadline.calendar.isDate(date, inSameDayAs: today) {
+                return "Scade oggi"
+            }
+            return "In scadenza"
+        case nil: return "Alta priorità"
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text(verbatim: name).lineLimit(1).help(name)
+                Spacer()
+                Text(verbatim: [reason, note.due].compactMap { $0 }.joined(separator: " · "))
+                    .lineLimit(1).layoutPriority(1)
+                    .font(.callout).foregroundColor(note.deadline(on: today) == .overdue ? .red : .secondary)
+            }
+            Label {
+                Text(verbatim: note.actionLabel).font(.headline).lineLimit(2).help(note.actionLabel)
+            } icon: {
+                Image(systemName: "arrow.right.circle.fill").foregroundColor(.accentColor)
+            }
+        }.frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
 struct Projects: View {
     @ObservedObject var model: ProjectList
     @ObservedObject var book: Notebook
@@ -473,25 +529,43 @@ struct Projects: View {
         let results = model.results
         VStack(alignment: .leading, spacing: 9) {
             HStack {
-                Text("I miei progetti").font(.largeTitle).bold()
+                Text(model.showToday ? "Oggi" : "I miei progetti").font(.largeTitle).bold()
                 Spacer()
                 Label("Cartelle in sola lettura", systemImage: "lock.fill").foregroundColor(.secondary)
+                Button(action: { model.showToday.toggle() }) {
+                    Label(model.showToday ? "Dashboard" : "Oggi",
+                          systemImage: model.showToday ? "list.bullet" : "calendar")
+                }
             }
-            DashboardSummary(model: model, counts: model.counts)
-            HStack {
-                Image(systemName: "magnifyingglass")
-                TextField("Cerca per nome", text: $model.query)
-                Text("\(results.count) di \(model.names.count)").monospacedDigit()
+            if model.showToday {
+                HStack {
+                    Text("Scaduti, in scadenza e ad alta priorità")
+                    Spacer()
+                    Text(results.count == 1 ? "1 progetto" : "\(results.count) progetti").monospacedDigit()
+                }.foregroundColor(.secondary)
+                if !book.unavailable.isEmpty {
+                    Label("Alcune schede non disponibili sono escluse.", systemImage: "exclamationmark.triangle")
+                        .font(.callout)
+                }
+            } else {
+                DashboardSummary(model: model, counts: model.counts)
+                HStack {
+                    Image(systemName: "magnifyingglass")
+                    TextField("Cerca per nome", text: $model.query)
+                    Text("\(results.count) di \(model.names.count)").monospacedDigit()
+                }
+                DashboardFilters(model: model)
             }
-            DashboardFilters(model: model)
             if results.isEmpty {
                 Spacer()
-                Text(model.names.isEmpty ? "Nessuna cartella visibile in Projects." : "Nessun risultato. Premi Reimposta per rivedere tutto.")
+                Text(model.showToday ? "Nessun progetto urgente tra le schede disponibili." :
+                     model.names.isEmpty ? "Nessuna cartella visibile in Projects." :
+                     "Nessun risultato. Premi Reimposta per rivedere tutto.")
                     .frame(maxWidth: .infinity)
                 Spacer()
             } else {
                 HStack(spacing: 12) {
-                    Text("Progetto")
+                    Text(model.showToday ? "Progetto e prossima azione" : "Progetto")
                     Spacer()
                     Text("Stato").frame(width: 105, alignment: .leading)
                     Text("Priorità").frame(width: 110, alignment: .leading)
@@ -504,17 +578,21 @@ struct Projects: View {
                         } else {
                             Image(systemName: "folder.fill").foregroundColor(.accentColor)
                         }
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(verbatim: model.names[index]).lineLimit(2).help(model.names[index])
-                            if let saved = book.drafts[index]?.saved {
-                                let detail = [saved.due, saved.nextAction].compactMap { $0 }.joined(separator: " · ")
-                                if !detail.isEmpty {
-                                    Text(verbatim: detail).lineLimit(1).font(.caption)
-                                        .foregroundColor(.secondary).help(detail)
+                        if model.showToday, let saved = book.drafts[index]?.saved {
+                            AgendaRow(name: model.names[index], note: saved, today: model.today)
+                        } else {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(verbatim: model.names[index]).lineLimit(2).help(model.names[index])
+                                if let saved = book.drafts[index]?.saved {
+                                    let detail = [saved.due, saved.nextAction].compactMap { $0 }.joined(separator: " · ")
+                                    if !detail.isEmpty {
+                                        Text(verbatim: detail).lineLimit(1).font(.caption)
+                                            .foregroundColor(.secondary).help(detail)
+                                    }
                                 }
                             }
+                            Spacer(minLength: 0)
                         }
-                        Spacer(minLength: 0)
                         SavedValues(saved: book.drafts[index]?.saved)
                     }.padding(.vertical, 5)
                 }.listStyle(.inset).frame(minHeight: 100)
@@ -636,6 +714,45 @@ func checkDeadlines(_ store: NoteStore) throws {
     print("PASS legacy note, invalid inputs, date boundaries, rollover and saved deadlines")
 }
 
+func checkAgenda(_ store: NoteStore) {
+    let records = Notebook(store: store)
+    let list = ProjectList(names: (0..<11).map { "Agenda \($0)" }, book: records)
+    list.today = Deadline.parse("27/03/2027")!
+    list.showToday = true
+    guard list.results.isEmpty else { exit(100) }
+    list.showToday = false
+    let samples: [(String?, Priority)] = [
+        (nil, .high), ("27/03/2027", .low), ("20/03/2027", .low),
+        ("02/04/2027", .normal), ("27/03/2027", .high), ("26/03/2027", .high),
+        ("03/04/2027", .high), ("03/04/2027", .normal), (nil, .normal),
+        ("22/03/2027", .high), ("27/03/2027", .high)
+    ]
+    for (i, sample) in samples.enumerated() {
+        records.drafts[i]?.edit = Note(phase: i == 9 ? .finished : .active, priority: sample.1,
+                                      nextAction: i == 2 ? "Telefonare" : nil, due: sample.0)
+        records.save(i, name: list.names[i])
+    }
+    list.show(.deadline(.overdue))
+    list.order = .reverse
+    list.query = "Agenda 5"
+    list.selection = 5
+    list.showToday = true
+    guard list.results == [2, 5, 4, 10, 1, 3, 6, 0], list.selection == 5,
+          records.drafts[2]?.saved.actionLabel == "Telefonare",
+          Note(nextAction: "  ").actionLabel == "Prossima azione da definire" else { exit(92) }
+    records.drafts[5]?.edit.phase = .finished
+    guard list.results.contains(5) else { exit(93) }
+    records.save(5, name: list.names[5])
+    list.reconcile()
+    guard !list.results.contains(5), list.selection == nil else { exit(94) }
+    list.today = Deadline.parse("28/03/2027")!
+    guard list.results.contains(7) else { exit(95) }
+    list.showToday = false
+    guard list.results.isEmpty, list.query == "Agenda 5", list.order == .reverse,
+          list.deadline == .overdue else { exit(96) }
+    print("PASS today order, overlap, exclusions, drafts, rollover, action and return")
+}
+
 func checkDashboard(_ store: NoteStore) {
     let records = Notebook(store: store)
     let dashboard = ProjectList(names: ["Abete", "Acero", "Betulla", "Cedro", "Corrotto"], book: records)
@@ -720,6 +837,7 @@ if check {
     store = NoteStore(path: NSTemporaryDirectory() + "acc-test-" + UUID().uuidString)
     do { try checkNotes(store) } catch { exit(29) }
     checkDashboard(store)
+    checkAgenda(store)
     do { try checkDeadlines(store) } catch { exit(91) }
 } else {
     guard let home = getpwuid(getuid())?.pointee.pw_dir else { exit(1) }
