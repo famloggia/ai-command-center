@@ -1,0 +1,20 @@
+{
+  "revision": "d3d417577f6c3c3682c109e49e2e30cc0f9dae72",
+  "scope": "source-macos-demo",
+  "release_tests": 616,
+  "focused_subset": 5,
+  "loopback_200": [
+    "/",
+    "/team",
+    "/usage",
+    "/approvals",
+    "/console",
+    "/health"
+  ],
+  "interrupt_exit": 0,
+  "listener_closed": true,
+  "finder_verified": false,
+  "live_pilots": 0,
+  "accepted": false,
+  "release_published": false
+}
