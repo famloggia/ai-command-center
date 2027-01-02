@@ -10,7 +10,7 @@
   ],
   "gap": 4,
   "recovered_revision": 5,
-  "listener_confirmation": "pending",
+  "listener_confirmation": "Owner heard all three announcements, disabled VoiceOver and selected return",
   "audio_recorded": false,
   "personal_scan": false,
   "accepted": false,
@@ -20,5 +20,13 @@
   "announcements_with_voiceover_off": 0,
   "compare_runs": 3,
   "native_ui_checks": true,
-  "supervised_sheet_opened": true
+  "supervised_sheet_opened": true,
+  "final_voiceover_enabled": false,
+  "supervised_process_stages_observed": 0,
+  "supervised_normal_exit_verified": false,
+  "supervised_archive_revisions_at_inspection": 2,
+  "supervised_process_stopped": true,
+  "bytes_unchanged_across_stop": true,
+  "three_stage_integrity_source": "automatic run",
+  "further_voiceover_work_requested": false
 }

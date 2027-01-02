@@ -49,11 +49,20 @@ The messages matched and the app made no announcement requests while
 the screen reader was off. The local draft, saved base and archive bytes
 were preserved apart from the three expected fixture additions.
 Three comparison regressions, native UI checks and five focused tests
-passed. The supervised sheet opened with VoiceOver initially off.
-Spoken announcements remain unverified pending the listener's report.
-Next, confirm all three announcements and the final integrity check
-before accepting the listening scenario.
-[Evidence](evidence/093.json).
+passed. The owner confirmed hearing all three announcements, switching
+VoiceOver off and selecting the return button. The Mac reported VoiceOver
+off. The supervised process available for inspection was still running
+with only the two initial revisions (Base and Sole). It had no stage or
+dismissal output. We cannot link that process to the reported listening
+sequence or claim a successful supervised exit check. The isolated test
+process was stopped after verifying its identity. The two files were
+identical before and after the stop. The three-stage integrity result
+above belongs to the automated run. [Evidence](evidence/093.json).
+
+The owner ended further VoiceOver work. No repeat listening session is
+required for this iteration. Existing functionality remains in place.
+A possible next step is a manual draft conflict workflow with a preview
+and no automatic writes, subject to owner approval.
 
 ## Reconciliation
 
