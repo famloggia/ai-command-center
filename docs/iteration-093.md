@@ -44,8 +44,15 @@ Listener confirmation is required for speech.
 
 ## Results
 
-The development run exercised all three stages with VoiceOver off.
-Five focused tests passed. Supervised results are pending at this checkpoint.
+The final automatic run exercised all three stages with VoiceOver off.
+The messages matched and the app made no announcement requests while
+the screen reader was off. The local draft, saved base and archive bytes
+were preserved apart from the three expected fixture additions.
+Three comparison regressions, native UI checks and five focused tests
+passed. The supervised sheet opened with VoiceOver initially off.
+Spoken announcements remain unverified pending the listener's report.
+Next, confirm all three announcements and the final integrity check
+before accepting the listening scenario.
 [Evidence](evidence/093.json).
 
 ## Reconciliation

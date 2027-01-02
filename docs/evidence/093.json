@@ -3,12 +3,22 @@
   "verified_main": "c718b9d24622ba63dbc92979af3f1f63b95986e5",
   "main_tests": 621,
   "focused_tests": 5,
-  "synthetic_revisions_added_in_order": [3, 5, 4],
+  "synthetic_revisions_added_in_order": [
+    3,
+    5,
+    4
+  ],
   "gap": 4,
   "recovered_revision": 5,
   "listener_confirmation": "pending",
   "audio_recorded": false,
   "personal_scan": false,
   "accepted": false,
-  "release_published": false
+  "release_published": false,
+  "automatic_stages_passed": 3,
+  "unexpected_byte_changes": 0,
+  "announcements_with_voiceover_off": 0,
+  "compare_runs": 3,
+  "native_ui_checks": true,
+  "supervised_sheet_opened": true
 }
