@@ -32,9 +32,19 @@ Nel Finder apri **Projects → AI-Command-Center**. I due comandi sono separati.
 
 ### Come usare la dashboard
 
+I sette contatori in alto si riferiscono a tutto l’elenco e usano i valori
+salvati, anche durante una ricerca. Premi **In corso**, **Completati** o un
+altro stato per vedere quel gruppo. **Alta priorità** comprende tutti gli
+stati, quindi un progetto può comparire sia nel suo stato sia tra gli urgenti.
+**Totale** include anche le schede non disponibili.
+
+Un clic su un contatore sostituisce ricerca e filtri e mantiene l’ordinamento.
+Il bordo evidenzia il gruppo attivo. **Totale** mostra di nuovo tutti i
+progetti. Le bozze restano in memoria anche se la loro riga viene nascosta.
+
 Per vedere i progetti urgenti già avviati, scegli **In corso** nel menu
 **Tutti gli stati** e **Alta** in **Tutte le priorità**. Puoi anche cercare
-parte del nome. Il contatore indica quanti progetti soddisfano tutti i criteri.
+parte del nome. Accanto alla ricerca vedi quanti progetti soddisfano tutti i criteri.
 
 - **Ordina** propone il nome in ordine alfabetico o inverso, la priorità
   dalla più alta e lo stato a partire da **In corso**. A parità di stato

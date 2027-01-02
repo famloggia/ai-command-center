@@ -7,6 +7,42 @@ func later(_ f: @escaping () -> Void) {
 }
 let expected = Note(description: "Attività di prova", phase: .active, priority: .high)
 let saving = CommandLine.arguments[2] == "save"
+func click(_ point: NSPoint) {
+  for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+    guard
+      let event = NSEvent.mouseEvent(
+        with: type, location: point, modifierFlags: [],
+        timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+        context: nil, eventNumber: 1, clickCount: 1, pressure: 1)
+    else { exit(7) }
+    app.postEvent(event, atStart: false)
+  }
+}
+
+// Click every summary control in the isolated window, including zero-count states.
+func checkSummary(_ root: NSView, step: Int = 0) {
+  let cases: [(SummaryFilter, [Int])] = [
+    (.phase(.planned), []), (.phase(.active), [1]), (.phase(.paused), []),
+    (.phase(.finished), []), (.phase(.unset), [0]), (.high, [1]), (.total, [0, 1])
+  ]
+  if step == cases.count {
+    print("PASS all summary buttons and visible rows")
+    window.performClose(nil)
+    return
+  }
+  let (filter, rows) = cases[step]
+  guard let position = SummaryFilter.tiles.firstIndex(of: filter) else { exit(19) }
+  let width = (root.bounds.width - 40) / CGFloat(cases.count)
+  click(NSPoint(x: 20 + width * (CGFloat(position) + 0.5), y: root.bounds.height - 87))
+  later {
+    let list = all(root).compactMap { $0 as? NSTableView }.first
+    guard model.isShowing(filter), model.results == rows,
+      model.counts[filter, default: 0] == rows.count, (list?.numberOfRows ?? 0) == rows.count
+    else { exit(Int32(60 + step)) }
+    checkSummary(root, step: step + 1)
+  }
+}
+
 func checkControls(_ root: NSView, _ list: NSTableView, then next: @escaping () -> Void) {
   let popup = all(root).compactMap { $0 as? NSPopUpButton }
   func choose(_ label: String, _ option: String) {
@@ -55,6 +91,10 @@ func testAlert(_ editor: NSTextView) {
 later {
   guard let root = window.contentView, let list = all(root).compactMap({ $0 as? NSTableView }).first
   else { exit(2) }
+  if CommandLine.arguments[2] == "summary" {
+    checkSummary(root)
+    return
+  }
   func selectProject() {
     list.selectRowIndexes(IndexSet(integer: saving ? 1 : 0), byExtendingSelection: false)
     later {
@@ -97,15 +137,7 @@ later {
         // Save is a SwiftUI control. Send the click only to this test window.
         let frame = editor.convert(editor.bounds, to: nil)
         let point = NSPoint(x: frame.maxX - 55, y: phase.convert(phase.bounds, to: nil).minY - 20)
-        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-          guard
-            let event = NSEvent.mouseEvent(
-              with: type, location: point, modifierFlags: [],
-              timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
-              context: nil, eventNumber: 1, clickCount: 1, pressure: 1)
-          else { exit(7) }
-          app.postEvent(event, atStart: false)
-        }
+        click(point)
         later {
           guard book.drafts[1]?.dirty == false, book.drafts[1]?.revision == 1,
             (try? store.load(names[1]))?.edit == expected
