@@ -1,0 +1,24 @@
+{
+  "revision": "f748dea1dd7007d9ea9c8c7deff4b48ae9847652",
+  "verified_main": "7b057ea13c16ecbe09c1f62d7e768fd9e310921d",
+  "main_tests": 621,
+  "synthetic_projects": 2,
+  "initial_revisions_each": 5000,
+  "tick_target_ms": 10,
+  "columns": ["elapsed_ms", "max_gap_ms", "ticks_before_completion"],
+  "main": {
+    "manual": [[355,370,0],[362,378,0],[320,334,0]],
+    "completed": [[226,244,0],[221,239,0],[172,190,0]]
+  },
+  "proposal": {
+    "manual": [[316,46,25],[304,45,24],[314,49,25]],
+    "completed": [[173,37,13],[176,30,15],[195,49,14]]
+  },
+  "duplicate_rejected": true,
+  "close_and_quit_blocked": true,
+  "later_edit_retained": true,
+  "gap_5002_rejected": true,
+  "personal_scan": false,
+  "accepted": false,
+  "release_published": false
+}
