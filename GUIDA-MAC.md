@@ -13,6 +13,11 @@ La demo usa esempi in memoria. Puoi esplorarla senza account, chiamate AI,
 consumi aggiuntivi o accesso al catalogo personale. I numeri che vedi sono
 esempi. Non indicano lo stato del tuo repository o del tuo abbonamento.
 
+Se hai già una vecchia scheda aperta, usa quella appena comparsa.
+Nella [verifica sul Mac](docs/iteration-070.md) il doppio clic ha aperto Chrome
+con sette progetti di esempio. Puoi controllare che la pagina risponda
+aprendo **Aurora** e tornando con **← Portfolio**.
+
 ## Primo giro
 
 - Cerca **Aurora** nella casella **Cerca nome o repository**. Seleziona
@@ -38,7 +43,7 @@ demo in esecuzione. Per riaprirla fai di nuovo doppio clic sul file.
   Il numero cambia a ogni avvio. Evita i segnalibri e non condividere la porta.
 - **La pagina non risponde.** Verifica che il Terminale sia aperto e che
   l’indirizzo corrisponda a quello della sessione attuale.
-- **MacOS blocca il file o richiede un’installazione.** Fermati e verifica la
+- **macOS blocca il file o richiede un’installazione.** Fermati e verifica la
   provenienza del progetto. Mantieni attive le protezioni del Mac.
 - **Mancano dei file.** Tieni il comando nella cartella originale, insieme
   ad `acc`, `contracts` e `scripts`. Il comando usa Python 3.9 o successivo
