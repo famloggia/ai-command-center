@@ -21,6 +21,54 @@ func click(_ point: NSPoint, in target: NSWindow = window) {
   }
 }
 
+func checkActivityControls(_ root: NSView) {
+  func count() -> Int {
+    all(root).compactMap { $0 as? NSTableView }.first?.numberOfRows ?? 0
+  }
+  let top = root.bounds.height
+  model.today = Date()
+  click(NSPoint(x: root.bounds.width - 145, y: top - 36))
+  later {
+    guard count() == 5 else { exit(123) }
+    click(NSPoint(x: root.bounds.width * 0.25, y: top - 85))
+    later {
+      guard count() == 1 else { exit(124) }
+      let views = all(root)
+      let menus = views.compactMap { $0 as? NSPopUpButton }
+      guard let period = menus.first(where: { $0.itemTitles.contains("Sempre") }),
+        let type = menus.first(where: { $0.itemTitles.contains("Tutti i tipi") }),
+        period.title == "Oggi", type.title == "Azione completata"
+      else { exit(125) }
+      click(NSPoint(x: root.bounds.width * 0.75, y: top - 85))
+      later {
+        guard count() == 1, period.title == "Ultimi 7 giorni" else { exit(126) }
+        for menu in [period, type] {
+          menu.selectItem(at: 0)
+          menu.menu?.performActionForItem(at: 0)
+        }
+        later {
+          guard count() == 5,
+            let search = all(root).compactMap({ $0 as? NSTextField }).first(where: {
+              $0.placeholderString == "Cerca per progetto o azione"
+            }), window.makeFirstResponder(search),
+            let input = search.currentEditor() as? NSTextView
+          else { exit(127) }
+          input.insertText("Confermare", replacementRange: NSRange(location: 0, length: 0))
+          later {
+            guard count() == 1 else { exit(128) }
+            click(NSPoint(x: root.bounds.width - 60, y: top - 36))
+            later {
+              guard count() == 2 else { exit(129) }
+              print("PASS activity window, counters, filters, search and return")
+              window.performClose(nil)
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
 func checkQuickButtons(_ root: NSView) {
   let index = 0
   let name = names[index]
@@ -183,6 +231,10 @@ later {
   guard let root = window.contentView, let list = all(root).compactMap({ $0 as? NSTableView }).first
   else { exit(2) }
   model.today = Deadline.parse("28/03/2027")!
+  if CommandLine.arguments[2] == "activity" {
+    checkActivityControls(root)
+    return
+  }
   if CommandLine.arguments[2] == "quick" {
     checkQuickButtons(root)
     return

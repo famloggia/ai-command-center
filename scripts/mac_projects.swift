@@ -34,7 +34,7 @@ enum Deadline: String {
     }
 }
 
-enum ChangeKind: String, Codable {
+enum ChangeKind: String, Codable, CaseIterable {
     case manual, completed, postponed, planned
 
     var title: String {
@@ -700,17 +700,182 @@ struct AgendaRow: View {
     }
 }
 
+enum ActivityPeriod: String, CaseIterable {
+    case all = "Sempre", today = "Oggi", week = "Ultimi 7 giorni", undated = "Senza data"
+
+    func includes(_ time: Date?, today: Date) -> Bool {
+        if self == .all { return true }
+        guard let time = time else { return self == .undated }
+        guard self != .undated else { return false }
+        let cal = Deadline.calendar
+        guard let days = cal.dateComponents([.day], from: cal.startOfDay(for: time),
+                                            to: cal.startOfDay(for: today)).day else { return false }
+        return days >= 0 && days < (self == .today ? 1 : 7)
+    }
+}
+
+struct ActivityItem: Identifiable {
+    let project: String
+    let row: HistoryEntry
+    var id: String { "\(row.id)/\(project)" }
+    var title: String { row.change?.kind.title ?? "Versione precedente" }
+}
+
+struct ActivityLog {
+    static let allTypes = "Tutti i tipi"
+    private(set) var items: [ActivityItem] = []
+    private(set) var unavailable = 0
+
+    init(names: [String], store: NoteStore) {
+        for name in names {
+            do {
+                let rows = try store.history(name)
+                items.append(contentsOf: rows.map { ActivityItem(project: name, row: $0) })
+            } catch { unavailable += 1 }
+        }
+        items.sort { a, b in
+            switch (a.row.change?.time, b.row.change?.time) {
+            case let (x?, y?) where x != y: return x > y
+            case (_?, nil): return true
+            case (nil, _?): return false
+            default: return a.project == b.project ? a.row.id > b.row.id : a.project < b.project
+            }
+        }
+    }
+
+    func completed(_ period: ActivityPeriod, today: Date) -> Int {
+        items.filter { $0.row.change?.kind == .completed && period.includes($0.row.change?.time, today: today) }.count
+    }
+
+    func matches(_ query: String, period: ActivityPeriod, type: String, today: Date) -> [ActivityItem] {
+        let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        return items.filter { item in
+            (type == Self.allTypes || item.title == type)
+                && period.includes(item.row.change?.time, today: today)
+                && (term.isEmpty || item.project.localizedCaseInsensitiveContains(term)
+                    || item.row.action?.localizedCaseInsensitiveContains(term) == true)
+        }
+    }
+}
+
+struct ActivityView: View {
+    let log: ActivityLog
+    let today: Date
+    @State private var query = ""
+    @State private var period = ActivityPeriod.all
+    @State private var type = ActivityLog.allTypes
+
+    private func counter(_ range: ActivityPeriod) -> some View {
+        Button(action: {
+            query = ""
+            period = range
+            type = ChangeKind.completed.title
+        }) {
+            HStack {
+                Image(systemName: "checkmark.circle.fill").foregroundColor(.green)
+                Text(range == .today ? "Completate oggi" : "Completate negli ultimi 7 giorni")
+                Spacer()
+                Text(String(log.completed(range, today: today))).font(.title2).bold().monospacedDigit()
+            }.padding(12).background(Color.accentColor.opacity(0.09)).cornerRadius(8)
+                .contentShape(Rectangle())
+        }.buttonStyle(.plain)
+    }
+
+    var body: some View {
+        let rows = log.matches(query, period: period, type: type, today: today)
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                counter(.today)
+                counter(.week)
+            }
+            if log.unavailable > 0 {
+                Label("Storico parziale. Schede non disponibili: \(log.unavailable)", systemImage: "exclamationmark.triangle")
+            }
+            HStack {
+                TextField("Cerca per progetto o azione", text: $query)
+                Text("\(rows.count) di \(log.items.count)").monospacedDigit()
+            }
+            HStack {
+                Picker("Periodo", selection: $period) {
+                    ForEach(ActivityPeriod.allCases, id: \.self) { Text(verbatim: $0.rawValue) }
+                }
+                Picker("Tipo", selection: $type) {
+                    ForEach([ActivityLog.allTypes] + ChangeKind.allCases.map(\.title) + ["Versione precedente"], id: \.self) {
+                        Text(verbatim: $0)
+                    }
+                }
+                Button("Reimposta") {
+                    query = ""
+                    period = .all
+                    type = ActivityLog.allTypes
+                }
+            }
+            if rows.isEmpty {
+                Text(log.items.isEmpty ? "Nessuna attività disponibile." : "Nessuna attività corrisponde ai filtri.")
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                List(rows) { item in
+                    VStack(alignment: .leading, spacing: 5) {
+                        HStack {
+                            Text(verbatim: item.project).bold().lineLimit(1).help(item.project)
+                            Spacer()
+                            if let change = item.row.change {
+                                Text(verbatim: DateFormatter.localizedString(
+                                    from: change.time, dateStyle: .short, timeStyle: .medium))
+                            } else { Text("Senza data") }
+                            Text("v\(item.row.id)").foregroundColor(.secondary)
+                        }
+                        Text(verbatim: item.title).font(.callout).foregroundColor(.secondary)
+                        if let action = item.row.action {
+                            Text(verbatim: action).fixedSize(horizontal: false, vertical: true)
+                        }
+                        if let due = item.row.due {
+                            Text(verbatim: "Scadenza · " + due).font(.caption)
+                        }
+                    }.padding(.vertical, 6)
+                }.listStyle(.inset)
+                    // A fresh table avoids reentrant AppKit updates when a filter expands the list.
+                    .id(rows.map(\.id))
+            }
+        }
+    }
+}
+
 struct Projects: View {
+    @State private var activity: ActivityLog?
     @ObservedObject var model: ProjectList
     @ObservedObject var book: Notebook
 
     var body: some View {
         let results = model.results
         VStack(alignment: .leading, spacing: 9) {
+            if let log = activity {
+                HStack {
+                    Text("Attività").font(.largeTitle).bold()
+                    Spacer()
+                    Button("Aggiorna") { activity = ActivityLog(names: model.names, store: book.store) }
+                    Button(model.showToday ? "Torna a Oggi" : "Dashboard") { activity = nil }
+                }
+                ActivityView(log: log, today: model.today)
+            } else {
+                dashboard(results)
+            }
+        }.padding(20).frame(minWidth: 620, minHeight: 660)
+            .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in model.today = Date() }
+            .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in model.today = Date() }
+            .onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)) { _ in model.today = Date() }
+            .onChange(of: results) { _ in model.reconcile() }
+    }
+
+    private func dashboard(_ results: [Int]) -> some View {
+        Group {
             HStack {
                 Text(model.showToday ? "Oggi" : "I miei progetti").font(.largeTitle).bold()
                 Spacer()
                 Label("Cartelle in sola lettura", systemImage: "lock.fill").foregroundColor(.secondary)
+                Button(action: { activity = ActivityLog(names: model.names, store: book.store) }) {
+                    Label("Attività", systemImage: "clock")
+                }
                 Button(action: { model.showToday.toggle() }) {
                     Label(model.showToday ? "Dashboard" : "Oggi",
                           systemImage: model.showToday ? "list.bullet" : "calendar")
@@ -784,11 +949,7 @@ struct Projects: View {
             Text(book.drafts.values.contains(where: { $0.dirty }) ?
                 "Bozze non salvate. Cerca le righe con la matita." :
                 "Per aggiornare l’elenco, chiudi e riapri la finestra.").font(.callout).foregroundColor(.secondary)
-        }.padding(20).frame(minWidth: 620, minHeight: 660)
-            .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in model.today = Date() }
-            .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in model.today = Date() }
-            .onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)) { _ in model.today = Date() }
-            .onChange(of: results) { _ in model.reconcile() }
+        }
     }
 }
 
@@ -891,6 +1052,43 @@ func checkDeadlines(_ store: NoteStore) throws {
     dashboard.reset()
     guard dashboard.results.count == dates.count else { exit(90) }
     print("PASS legacy note, invalid inputs, date boundaries, rollover and saved deadlines")
+}
+
+func checkActivity(_ store: NoteStore) throws {
+    let names = ["Quercia", "Olmo", "Corrotto", "Senza data"]
+    let today = Deadline.parse("30/03/2027")!
+    let empty = ActivityLog(names: [], store: store)
+    guard empty.items.isEmpty, empty.completed(.week, today: today) == 0 else {exit(120)}
+    // Encode an untagged revision in the original format inside the synthetic archive.
+    let legacy = Note(nextAction: "Archiviata")
+    let path = store.path + "/" + store.key(names[3]) + ".1"
+    let fd = open(path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, 0o600)
+    guard fd >= 0 else {exit(121)}
+    let file = FileHandle(fileDescriptor: fd, closeOnDealloc: false)
+    try file.write(contentsOf: JSONEncoder().encode(legacy))
+    close(fd)
+    let records = Notebook(store: store)
+    let events = [(0,"23/03/2027"), (0,"24/03/2027"), (1,"30/03/2027"), (0,"30/03/2027")]
+    for (index, date) in events {
+        records.load(index, name: names[index])
+        let time = Deadline.parse(date)!
+        records.quick(.planned, at: index, name: names[index], action: "Inviare \(date)", now: time)
+        records.quick(.completed, at: index, name: names[index], now: time)
+    }
+    records.quick(.postponed, at: 0, name: names[0], now: today)
+    let log = ActivityLog(names: names, store: store)
+    let all = ActivityLog.allTypes
+    guard log.items.count == 10, Set(log.items.map(\.id)).count == 10, log.unavailable == 1,
+          log.items.last?.row.change == nil, log.completed(.today, today: today) == 2,
+          log.completed(.week, today: today) == 3, log.completed(.all, today: today) == 4,
+          log.completed(.week, today: Deadline.parse("29/03/2027")!) == 2,
+          log.matches("olMO", period: .today, type: all, today: today).count == 2,
+          log.matches(" InViAre ", period: .week, type: ChangeKind.completed.title, today: today).count == 3,
+          log.matches("", period: .undated, type: all, today: today).count == 1,
+          log.matches("Archiviata", period: .week, type: all, today: today).isEmpty,
+          log.matches("", period: .today, type: ChangeKind.postponed.title, today: today).count == 1,
+          log.matches("assente", period: .all, type: all, today: today).isEmpty else {exit(122)}
+    print("PASS global history, legacy, partial archive, search, filters and calendar counts")
 }
 
 func checkQuickActions(_ store: NoteStore) throws {
@@ -1055,6 +1253,7 @@ if check {
     do { try checkNotes(store) } catch { exit(29) }
     checkDashboard(store)
     checkAgenda(store)
+    do { try checkActivity(store) } catch {exit(130)}
     do { try checkQuickActions(store) } catch { exit(105) }
     do { try checkDeadlines(store) } catch { exit(91) }
 } else {

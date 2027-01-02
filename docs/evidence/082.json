@@ -1,0 +1,16 @@
+{
+  "revision": "b58309bea8a0e149e0ff4c9a6bf113a560ca0617",
+  "verified_main": "3a81856ec4d5f1732105194bed7e9aba15a4c250",
+  "main_tests": 621,
+  "focused_subset": 5,
+  "scope": "synthetic-activity-history",
+  "multi_project_history": true,
+  "local_calendar_boundaries": true,
+  "completion_events_only": true,
+  "undated_and_partial_history": true,
+  "native_search_filters_counts_return": true,
+  "compact_window_probe": true,
+  "personal_scan": false,
+  "accepted": false,
+  "release_published": false
+}

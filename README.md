@@ -5,6 +5,8 @@ cartelle di `~/Projects` in sola lettura. Aggiungi una prossima azione e una sca
 Premi **Oggi** per vedere le prossime azioni in ordine di urgenza.
 Seleziona un progetto per completare un’azione, rimandare la scadenza
 o pianificare il prossimo passo. **Storico** mostra le versioni locali.
+Apri **Attività** per cercare nello storico di tutti i progetti visibili
+e consultare le azioni completate oggi e negli ultimi sette giorni.
 Usa i contatori per stato, alta priorità o scadenza, oppure cerca un nome. Salva le schede sul Mac senza
 aprire file del progetto. Per i dati di esempio usa
 **Avvia AI Command Center.command**. [Guida in italiano](GUIDA-MAC.md).
