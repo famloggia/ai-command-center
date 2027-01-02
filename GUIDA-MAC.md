@@ -6,7 +6,7 @@ Nel Finder apri **Projects → AI-Command-Center**. I due comandi sono separati.
 
 | Doppio clic su | Cosa si apre |
 | --- | --- |
-| **I miei progetti.command** | Finestra personale sul Mac con i nomi delle cartelle in Projects |
+| **I miei progetti.command** | Dashboard personale con stato e priorità salvati sul Mac |
 | **Avvia AI Command Center.command** | Portfolio nel browser con dati di esempio |
 
 ## I miei progetti e le schede locali
@@ -19,16 +19,34 @@ Nel Finder apri **Projects → AI-Command-Center**. I due comandi sono separati.
 3. Fai clic su un nome. Sotto l’elenco compare la **Scheda progetto** con
    il nome completo della cartella. Per i nomi lunghi puoi scorrere la scheda.
    Seleziona un’altra riga per cambiare progetto oppure premi **Chiudi scheda**.
-   Se la ricerca nasconde la riga selezionata, la scheda si chiude.
+   Se un filtro nasconde la riga selezionata, la scheda si chiude.
 4. Compila **Descrizione** e scegli **Stato** e **Priorità**. I menu partono
-   da **Da definire**. Premi **Salva sul Mac** e attendi **Salvata sul Mac**.
+   da **Da definire**. Premi **Salva sul Mac** per aggiornare la riga.
    La descrizione può occupare fino a 4096 byte in UTF-8. Accenti ed emoji
    possono occupare più byte per carattere.
 5. Le modifiche non salvate sono indicate da una matita e restano in memoria
    anche se cambi riga o chiudi la scheda. Prima di uscire, riapri le righe
    con la matita e salva le bozze che vuoi conservare.
-6. Svuota la ricerca per rivedere tutto. Chiudi la finestra con il pulsante
+6. Premi **Reimposta** per rivedere tutto. Chiudi la finestra con il pulsante
    rosso per terminare. Per aggiornare i nomi, riapri il comando.
+
+### Come usare la dashboard
+
+Per vedere i progetti urgenti già avviati, scegli **In corso** nel menu
+**Tutti gli stati** e **Alta** in **Tutte le priorità**. Puoi anche cercare
+parte del nome. Il contatore indica quanti progetti soddisfano tutti i criteri.
+
+- **Ordina** propone il nome in ordine alfabetico o inverso, la priorità
+  dalla più alta e lo stato a partire da **In corso**. A parità di stato
+  o priorità vale l’ordine alfabetico.
+- **Da definire** identifica un campo ancora vuoto. Una scheda non leggibile
+  appare come **Scheda non disponibile** e resta fuori dai filtri specifici.
+- La dashboard usa i valori salvati. Se salvi un progetto che non soddisfa
+  più i filtri, la riga scompare e la scheda si chiude. **Reimposta** azzera
+  ricerca e filtri e ripristina l’ordine alfabetico senza cambiare le bozze.
+
+All’apertura la dashboard carica le schede corrispondenti dall’archivio locale.
+Per vedere le modifiche salvate in un’altra finestra, salva le bozze e riapri.
 
 ### Dove restano i dati
 

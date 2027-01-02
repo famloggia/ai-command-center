@@ -27,8 +27,11 @@ def main():
     work = Path(tempfile.mkdtemp(prefix="acc-card-"))
     script = work / "card.swift"
     script.write_text(program)
-    checks = {"save": ["PASS editor, both menus and save click"],
-              "reload": ["PASS fields after relaunch", "PASS draft warning, return, saved version unchanged"]}
+    checks = {
+        "save": ["PASS editor, both menus and save click"],
+        "reload": ["PASS dashboard controls after relaunch", "PASS fields after relaunch",
+                   "PASS draft warning, return, saved version unchanged"],
+    }
     for phase, expected in checks.items():
         result = subprocess.run(["/usr/bin/swift", str(script), str(work / "notes"), phase],
                                 stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, text=True, timeout=30)
