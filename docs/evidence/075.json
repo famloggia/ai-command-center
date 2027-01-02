@@ -1,0 +1,17 @@
+{
+  "revision": "45587c5dcbf87b02c13545af3a58c7f0e55d319d",
+  "verified_main": "3ad68b427cd1e53ee3142cf88d9adf33b5293d3f",
+  "main_tests": 621,
+  "focused_subset": 5,
+  "scope": "synthetic-manual-card",
+  "native_editor_input": true,
+  "separate_process_reload": true,
+  "private_modes": true,
+  "project_isolation": true,
+  "stale_save_rejected": true,
+  "previous_revision_retained": true,
+  "personal_scan": false,
+  "manual_click_test": false,
+  "accepted": false,
+  "release_published": false
+}
