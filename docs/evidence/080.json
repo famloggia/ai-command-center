@@ -1,0 +1,18 @@
+{
+  "revision": "6681843d86c2d67f8b2d5a011cf41c3147c9d6cc",
+  "verified_main": "3d567b97f3fee646d96b4e2a462fefb9c0fe7669",
+  "main_tests": 621,
+  "focused_subset": 5,
+  "scope": "synthetic-today-view",
+  "urgency_and_ties": true,
+  "overlap_once": true,
+  "completed_excluded": true,
+  "missing_action_fallback": true,
+  "saved_values_and_rollover": true,
+  "native_view_switch_and_selection": true,
+  "previous_search_restored": true,
+  "compact_window_probe": true,
+  "personal_scan": false,
+  "accepted": false,
+  "release_published": false
+}
