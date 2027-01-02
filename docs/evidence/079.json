@@ -1,0 +1,18 @@
+{
+  "revision": "c296adbe43ad09f2606ca658244ab86a0a86ef66",
+  "verified_main": "9c62997a706c53bdbc7b6487c6ef3225a5286513",
+  "main_tests": 621,
+  "focused_subset": 5,
+  "scope": "synthetic-manual-deadlines",
+  "legacy_decode": true,
+  "invalid_dates_rejected": true,
+  "calendar_boundaries": true,
+  "simulated_rollover": true,
+  "completed_excluded": true,
+  "native_summary_buttons_checked": 9,
+  "fields_after_relaunch": true,
+  "compact_window_probe": true,
+  "personal_scan": false,
+  "accepted": false,
+  "release_published": false
+}

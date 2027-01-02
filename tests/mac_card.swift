@@ -5,7 +5,9 @@ func all(_ root: NSView) -> [NSView] {
 func later(_ f: @escaping () -> Void) {
   DispatchQueue.main.asyncAfter(deadline: .now() + 0.45, execute: f)
 }
-let expected = Note(description: "Attività di prova", phase: .active, priority: .high)
+let expected = Note(
+  description: "Attività di prova", phase: .active, priority: .high, nextAction: "Inviare bozza",
+  due: "30/03/2027")
 let saving = CommandLine.arguments[2] == "save"
 func click(_ point: NSPoint) {
   for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
@@ -23,7 +25,8 @@ func click(_ point: NSPoint) {
 func checkSummary(_ root: NSView, step: Int = 0) {
   let cases: [(SummaryFilter, [Int])] = [
     (.phase(.planned), []), (.phase(.active), [1]), (.phase(.paused), []),
-    (.phase(.finished), []), (.phase(.unset), [0]), (.high, [1]), (.total, [0, 1])
+    (.phase(.finished), []), (.phase(.unset), [0]), (.high, [1]), (.deadline(.soon), [1]),
+    (.deadline(.overdue), []), (.total, [0, 1]),
   ]
   if step == cases.count {
     print("PASS all summary buttons and visible rows")
@@ -91,6 +94,7 @@ func testAlert(_ editor: NSTextView) {
 later {
   guard let root = window.contentView, let list = all(root).compactMap({ $0 as? NSTableView }).first
   else { exit(2) }
+  model.today = Deadline.parse("28/03/2027")!
   if CommandLine.arguments[2] == "summary" {
     checkSummary(root)
     return
@@ -116,7 +120,14 @@ later {
             && !($0.documentView is NSTableView)
         })
       else { exit(15) }
+      let fields = views.compactMap { $0 as? NSTextField }
+      guard let action = fields.first(where: { $0.placeholderString == "Cosa fare" }),
+        let due = fields.first(where: { $0.placeholderString == "gg/mm/aaaa" })
+      else { exit(75) }
       if !saving {
+        guard action.stringValue == expected.nextAction, due.stringValue == expected.due else {
+          exit(76)
+        }
         guard phase.title == expected.phase.rawValue, priority.title == expected.priority.rawValue,
           editor.string == expected.description, book.drafts[1]?.dirty == false
         else { exit(4) }
@@ -125,6 +136,12 @@ later {
         return
       }
       editor.insertText(expected.description, replacementRange: NSRange(location: 0, length: 0))
+      for (field, value) in [(action, expected.nextAction!), (due, expected.due!)] {
+        guard window.makeFirstResponder(field), let input = field.currentEditor() as? NSTextView
+        else { exit(77) }
+        input.insertText(value, replacementRange: NSRange(location: 0, length: 0))
+        window.makeFirstResponder(nil)
+      }
       for (menu, title) in [
         (phase, expected.phase.rawValue), (priority, expected.priority.rawValue),
       ] {

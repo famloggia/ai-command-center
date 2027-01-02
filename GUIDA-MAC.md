@@ -6,7 +6,7 @@ Nel Finder apri **Projects → AI-Command-Center**. I due comandi sono separati.
 
 | Doppio clic su | Cosa si apre |
 | --- | --- |
-| **I miei progetti.command** | Dashboard personale con stato e priorità salvati sul Mac |
+| **I miei progetti.command** | Dashboard personale con stato, priorità, prossima azione e scadenza |
 | **Avvia AI Command Center.command** | Portfolio nel browser con dati di esempio |
 
 ## I miei progetti e le schede locali
@@ -21,8 +21,10 @@ Nel Finder apri **Projects → AI-Command-Center**. I due comandi sono separati.
    Seleziona un’altra riga per cambiare progetto oppure premi **Chiudi scheda**.
    Se un filtro nasconde la riga selezionata, la scheda si chiude.
 4. Compila **Descrizione** e scegli **Stato** e **Priorità**. I menu partono
-   da **Da definire**. Premi **Salva sul Mac** per aggiornare la riga.
-   La descrizione può occupare fino a 4096 byte in UTF-8. Accenti ed emoji
+   da **Da definire**. Se vuoi, aggiungi la **Prossima azione** e una
+   **Scadenza** nel formato **gg/mm/aaaa**, per esempio 09/04/2027.
+   Premi **Salva sul Mac** per aggiornare la riga e i contatori.
+   Il limite è di 4096 byte per la descrizione e 512 per l’azione. In UTF-8 accenti ed emoji
    possono occupare più byte per carattere.
 5. Le modifiche non salvate sono indicate da una matita e restano in memoria
    anche se cambi riga o chiudi la scheda. Prima di uscire, riapri le righe
@@ -30,9 +32,23 @@ Nel Finder apri **Projects → AI-Command-Center**. I due comandi sono separati.
 6. Premi **Reimposta** per rivedere tutto. Chiudi la finestra con il pulsante
    rosso per terminare. Per aggiornare i nomi, riapri il comando.
 
+### Come seguire le scadenze
+
+Azione e data sono facoltative e indipendenti. Le schede precedenti si aprono
+con entrambi i campi vuoti. Una data non valida impedisce il salvataggio.
+Dopo il salvataggio trovi la data e l’azione sotto il nome del progetto.
+
+- **In scadenza** mostra i progetti con scadenza oggi o nei sei giorni successivi.
+- **Scaduti** mostra quelli con scadenza precedente a oggi sul Mac.
+
+Entrambi escludono i progetti completati e quelli senza data. Le scadenze
+non cambiano lo stato e non inviano notifiche. Dopo aver scelto uno dei due
+contatori puoi restringere il gruppo con i menu o la ricerca. Premi **Totale**
+per uscire dal gruppo.
+
 ### Come usare la dashboard
 
-I sette contatori in alto si riferiscono a tutto l’elenco e usano i valori
+I nove contatori in alto si riferiscono a tutto l’elenco e usano i valori
 salvati, anche durante una ricerca. Premi **In corso**, **Completati** o un
 altro stato per vedere quel gruppo. **Alta priorità** comprende tutti gli
 stati, quindi un progetto può comparire sia nel suo stato sia tra gli urgenti.
