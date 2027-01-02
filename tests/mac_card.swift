@@ -21,6 +21,32 @@ func click(_ point: NSPoint) {
   }
 }
 
+func checkToday(_ root: NSView) {
+  let button = NSPoint(x: root.bounds.width - 55, y: root.bounds.height - 36)
+  model.query = "Prova A"
+  later {
+    click(button)
+    later {
+      guard model.showToday, model.results == [1],
+        let list = all(root).compactMap({ $0 as? NSTableView }).first, list.numberOfRows == 1
+      else { exit(97) }
+      list.selectRowIndexes(IndexSet(integer: 0), byExtendingSelection: false)
+      later {
+        let fields = all(root).compactMap { $0 as? NSTextField }
+        guard model.selection == 1, fields.contains(where: { $0.stringValue == expected.nextAction })
+        else { exit(98) }
+        click(button)
+        later {
+          guard !model.showToday, model.results == [0], model.query == "Prova A",
+            model.selection == nil else { exit(99) }
+          print("PASS today entry, project selection, action and previous search")
+          window.performClose(nil)
+        }
+      }
+    }
+  }
+}
+
 // Click every summary control in the isolated window, including zero-count states.
 func checkSummary(_ root: NSView, step: Int = 0) {
   let cases: [(SummaryFilter, [Int])] = [
@@ -30,7 +56,7 @@ func checkSummary(_ root: NSView, step: Int = 0) {
   ]
   if step == cases.count {
     print("PASS all summary buttons and visible rows")
-    window.performClose(nil)
+    checkToday(root)
     return
   }
   let (filter, rows) = cases[step]
