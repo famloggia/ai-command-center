@@ -1,0 +1,16 @@
+{
+  "revision": "2e658dad8f1a13f03824ed35b8aefd9af135556c",
+  "scope": "personal-folder-names-only",
+  "release_tests": 621,
+  "focused_subset": 5,
+  "finder_launch": true,
+  "owner_confirmed_window_and_list": true,
+  "independent_scan_match": true,
+  "diagnostic_visible": true,
+  "diagnostic_model_match": true,
+  "diagnostic_search_match": true,
+  "manual_keyboard_test": false,
+  "live_pilots": 0,
+  "accepted": false,
+  "release_published": false
+}
