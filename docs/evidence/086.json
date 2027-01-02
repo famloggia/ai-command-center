@@ -1,0 +1,17 @@
+{
+  "revision": "2d112684b57163de9500460a8394775f63f2920c",
+  "verified_main": "fef1c3647186f2145eabf714f0de5cb7d16fc69f",
+  "main_tests": 621,
+  "synthetic_mixed_runs": 3,
+  "activity_recoveries": 2,
+  "dashboard_recoveries": 1,
+  "persistent_read_errors_per_run": 1,
+  "filtered_activity_before_and_after_retry": [2, 9],
+  "drafts_preserved_per_run": 2,
+  "filters_order_selection_preserved": true,
+  "conflicting_revision_detected": true,
+  "unexpected_fixture_byte_changes": 0,
+  "personal_scan": false,
+  "accepted": false,
+  "release_published": false
+}

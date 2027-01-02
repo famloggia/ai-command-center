@@ -110,17 +110,29 @@ nome o cartelle assenti. Se una scheda non si può leggere, compare un avviso
 e i conteggi riguardano solo le schede disponibili. Per tornare alla vista
 precedente premi **Dashboard** o **Torna a Oggi**.
 
-### Se compare «Storico parziale»
+### Se compare «Lettura parziale»
 
-Quando una revisione risulta illeggibile, **Attività** esclude lo storico
-di quel progetto dai risultati e dai conteggi. Gli altri progetti restano
-consultabili. Se la pagina aperta scompare, la vista mostra l’ultima
-pagina disponibile con gli stessi filtri.
+1. Nella dashboard, in **Oggi** o in **Attività**, apri il menu accanto al
+   triangolo arancione. Mostra sul Mac i progetti con problemi, anche quando
+   i filtri nascondono le loro righe.
+2. Scegli un nome e leggi il motivo. Una revisione può essere incompleta,
+   il formato o l’accesso possono non essere sicuri oppure la lettura può
+   essere fallita. Non cambiare permessi e non cancellare revisioni.
+3. Premi **Riprova**. L’app rilegge soltanto il progetto scelto in background.
+   Se torna leggibile, esce dall’elenco degli errori. Se leggi **Problema
+   persistente**, la difficoltà rimane. Il pulsante non ripara né riscrive
+   l’archivio. In **Attività**, **Aggiorna** rilegge invece tutti i progetti.
 
-**Aggiorna** rilegge lo storico. Le bozze aperte restano in memoria e la
-dashboard conserva ricerca, filtri e ordinamento. Se la scheda con una bozza
-diventa illeggibile, copia le modifiche prima di chiudere la finestra.
-L’aggiornamento dello storico non salva la bozza.
+Lo storico di un progetto illeggibile resta escluso dai risultati e dai
+conteggi di **Attività**. La dashboard può conservare l’ultima scheda letta.
+Ricerca, filtri e ordinamento rimangono attivi. Se la pagina aperta scompare,
+la vista mostra l’ultima pagina disponibile.
+
+Le bozze restano in memoria. Se compare **Versioni mancanti o cambiate**
+nella dashboard, la scheda su disco non coincide più con quella aperta.
+L’app protegge le modifiche bloccando il salvataggio e le azioni rapide
+sulla scheda interessata. Copia le modifiche prima di chiudere la finestra
+e confrontale con la versione salvata alla riapertura.
 
 ### Come seguire le scadenze
 
