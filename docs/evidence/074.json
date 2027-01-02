@@ -1,0 +1,14 @@
+{
+  "revision": "e5df4a07194dd0e18bf3ebf5552bceb47d881f52",
+  "scope": "personal-card-names-only",
+  "release_tests": 621,
+  "focused_subset": 5,
+  "synthetic_ui": true,
+  "owner_confirmed_selection_switch_and_close": true,
+  "diagnostic_card_appeared": true,
+  "diagnostic_card_changed": true,
+  "diagnostic_card_disappeared_on_deselection": true,
+  "live_pilots": 0,
+  "accepted": false,
+  "release_published": false
+}
