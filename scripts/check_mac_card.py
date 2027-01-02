@@ -33,6 +33,7 @@ def main():
                     "PASS today entry, project selection, action and previous search"],
         "reload": ["PASS dashboard controls after relaunch", "PASS fields after relaunch",
                    "PASS draft warning, return, saved version unchanged"],
+        "quick": ["PASS quick buttons and archived completion"],
     }
     for phase, expected in checks.items():
         result = subprocess.run(["/usr/bin/swift", str(script), str(work / "notes"), phase],

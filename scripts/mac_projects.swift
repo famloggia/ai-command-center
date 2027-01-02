@@ -34,6 +34,31 @@ enum Deadline: String {
     }
 }
 
+enum ChangeKind: String, Codable {
+    case manual, completed, postponed, planned
+
+    var title: String {
+        switch self {
+        case .manual: return "Scheda salvata"
+        case .completed: return "Azione completata"
+        case .postponed: return "Rimanda a domani"
+        case .planned: return "Nuova prossima azione"
+        }
+    }
+}
+
+struct Change: Codable, Equatable {
+    let kind: ChangeKind
+    let time: Date
+}
+
+struct HistoryEntry: Identifiable {
+    let id: Int
+    let change: Change?
+    let action: String?
+    let due: String?
+}
+
 struct Note: Codable, Equatable {
     static let maxBytes = 4096
     static let maxActionBytes = 512
@@ -43,6 +68,23 @@ struct Note: Codable, Equatable {
     // Optional keys allow earlier archived revisions to decode unchanged.
     var nextAction: String?
     var due: String?
+    var change: Change?
+
+    var hasAction: Bool {
+        !(nextAction ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    func tomorrow(from now: Date) -> String? {
+        let calendar = Deadline.calendar
+        if let due = due {
+            guard let date = Deadline.parse(due),
+                  calendar.startOfDay(for: date) <= calendar.startOfDay(for: now) else { return nil }
+        }
+        guard let date = calendar.date(byAdding: .day, value: 1, to: now) else { return nil }
+        return String(format: "%02d/%02d/%04d", calendar.component(.day, from: date),
+                      calendar.component(.month, from: date), calendar.component(.year, from: date))
+    }
+
 
     var actionLabel: String {
         let action = nextAction?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
@@ -96,7 +138,13 @@ struct NoteStore {
         SHA256.hash(data: Data(name.utf8)).map { String(format: "%02x", $0) }.joined()
     }
 
-    func load(_ name: String) throws -> Draft {
+    func history(_ name: String) throws -> [HistoryEntry] {
+        var entries: [HistoryEntry] = []
+        _ = try load(name) { entries.append($0) }
+        return entries.reversed()
+    }
+
+    func load(_ name: String, visit: ((HistoryEntry) -> Void)? = nil) throws -> Draft {
         guard let dir = try directory(create: false) else { return Draft() }
         defer { close(dir) }
         let prefix = key(name)
@@ -114,15 +162,21 @@ struct NoteStore {
             let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: false)
             guard let data = try handle.read(upToCount: 32769), data.count == info.st_size
             else { throw Failure.unsafe }
-            let note = try JSONDecoder().decode(Note.self, from: data)
+            var note = try JSONDecoder().decode(Note.self, from: data)
             guard note.validationError == nil else { throw Failure.unsafe }
+            let action = note.change?.kind == .completed ? draft.saved.nextAction : note.nextAction
+            visit?(HistoryEntry(id: next, change: note.change, action: action, due: note.due))
+            note.change = nil
             draft = Draft(saved: note, edit: note, revision: next)
         }
     }
 
     // Exclusive creation preserves earlier revisions and rejects a stale window.
-    func save(_ draft: Draft, for name: String) throws -> Draft {
-        let data = try JSONEncoder().encode(draft.edit)
+    func save(_ draft: Draft, for name: String,
+              change: Change = Change(kind: .manual, time: Date())) throws -> Draft {
+        var record = draft.edit
+        record.change = change
+        let data = try JSONEncoder().encode(record)
         guard draft.edit.validationError == nil, data.count <= 32768,
               let dir = try directory(create: true) else { throw Failure.unavailable }
         defer { close(dir) }
@@ -157,6 +211,32 @@ final class Notebook: ObservableObject {
             draft.message = "Altra versione presente. Copia la bozza prima di riaprire."
         } catch { draft.message = "Salvataggio non riuscito. Bozza in memoria." }
         drafts[index] = draft
+    }
+
+    func quick(_ kind: ChangeKind, at index: Int, name: String, action: String = "", now: Date = Date()) {
+        guard var original = drafts[index], !original.dirty, original.saved.phase != .finished else { return }
+        var update = original
+        switch kind {
+        case .manual: return
+        case .completed:
+            guard update.saved.hasAction else { return }
+            update.edit.nextAction = nil
+        case .postponed:
+            guard let tomorrow = update.saved.tomorrow(from: now) else { return }
+            update.edit.due = tomorrow
+        case .planned:
+            update.edit.nextAction = action.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard update.edit.hasAction else { return }
+        }
+        guard update.dirty, update.edit.validationError == nil else { return }
+        do {
+            var result = try store.save(update, for: name, change: Change(kind: kind, time: now))
+            result.message = kind == .postponed ? "Rimandata a domani" : kind.title + " · Salvata"
+            drafts[index] = result
+        } catch {
+            original.message = "Azione non salvata. Riapri la finestra e verifica la scheda."
+            drafts[index] = original
+        }
     }
 }
 
@@ -446,7 +526,95 @@ struct SavedValues: View {
     }
 }
 
+struct LocalHistory: View {
+    let rows: [HistoryEntry]?
+
+    var body: some View {
+        if let rows = rows {
+            if rows.isEmpty {
+                Text("Nessuna versione salvata.")
+            } else {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 8) {
+                        ForEach(rows) { row in
+                            HStack {
+                                Text(verbatim: row.change?.kind.title ?? "Versione precedente").bold()
+                                Spacer()
+                                if let change = row.change {
+                                    Text(verbatim: DateFormatter.localizedString(
+                                        from: change.time, dateStyle: .short, timeStyle: .medium))
+                                }
+                                Text("v\(row.id)").foregroundColor(.secondary)
+                            }
+                            Text(verbatim: row.action ?? "Nessuna azione")
+                                .fixedSize(horizontal: false, vertical: true)
+                            if let due = row.due {
+                                Text(verbatim: "Scadenza · " + due).foregroundColor(.secondary)
+                            }
+                            Divider()
+                        }
+                    }.frame(maxWidth: .infinity, alignment: .leading).padding(.trailing, 10)
+                }.frame(height: 200)
+            }
+        } else {
+            Text("Storico non disponibile. Le versioni salvate restano sul Mac.")
+        }
+    }
+}
+
+struct QuickActions: View {
+    @ObservedObject var book: Notebook
+    let index: Int
+    let name: String
+    let draft: Draft
+    let today: Date
+    @State private var planning = false
+    @State private var failed = false
+    @State private var text = ""
+
+    var body: some View {
+        HStack {
+            Button("Azione completata") { book.quick(.completed, at: index, name: name) }
+                .disabled(!draft.saved.hasAction)
+                .help("Registra l’azione nello storico. Stato e scadenza del progetto restano invariati.")
+            Button("Rimanda a domani") { book.quick(.postponed, at: index, name: name) }
+                .disabled(draft.saved.tomorrow(from: today) == nil)
+                .help("Imposta domani senza anticipare una data futura.")
+            Button("Nuova prossima azione") { failed = false; planning = true }
+        }
+        .disabled(draft.dirty)
+        .sheet(isPresented: $planning) {
+            VStack(alignment: .leading, spacing: 14) {
+                Text("Nuova prossima azione").font(.headline)
+                Text(verbatim: name).lineLimit(2)
+                TextField("Cosa fare", text: $text).disableAutocorrection(true)
+                let value = text.trimmingCharacters(in: .whitespacesAndNewlines)
+                Text(value.utf8.count > Note.maxActionBytes ? "Testo troppo lungo. Riducilo a 512 byte." :
+                    "La versione precedente resta nello storico. La scadenza non cambia.")
+                    .font(.callout)
+                HStack {
+                    Spacer()
+                    Button("Annulla") { text = ""; planning = false }
+                    Button("Salva azione") {
+                        book.quick(.planned, at: index, name: name, action: value)
+                        if book.drafts[index]?.saved.nextAction == value {
+                            text = ""
+                            planning = false
+                        } else { failed = true }
+                    }.disabled(value.isEmpty || value.utf8.count > Note.maxActionBytes || value == draft.saved.nextAction)
+                }
+                if failed, let message = book.drafts[index]?.message {
+                    Text(verbatim: message).foregroundColor(.red)
+                }
+            }.padding(24).frame(width: 460)
+        }
+    }
+}
+
 struct ProjectCard: View {
+    let today: Date?
+    @State private var historyVisible = false
+    @State private var rows: [HistoryEntry]?
     let name: String
     let index: Int
     @ObservedObject var book: Notebook
@@ -457,6 +625,10 @@ struct ProjectCard: View {
             HStack {
                 Label("Scheda progetto", systemImage: "folder.fill").foregroundColor(.accentColor)
                 Spacer()
+                Button(historyVisible ? "Torna alla scheda" : "Storico") {
+                    if !historyVisible { rows = try? book.store.history(name) }
+                    historyVisible.toggle()
+                }
                 Button("Chiudi scheda", action: close)
             }
             ScrollView {
@@ -464,7 +636,12 @@ struct ProjectCard: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }.frame(height: 54)
-            if let draft = book.drafts[index] {
+            if historyVisible {
+                LocalHistory(rows: rows)
+            } else if let draft = book.drafts[index] {
+                if let today = today {
+                    QuickActions(book: book, index: index, name: name, draft: draft, today: today)
+                }
                 NoteEditor(note: Binding(
                     get: { book.drafts[index]?.edit ?? draft.edit },
                     set: { value in
@@ -479,7 +656,9 @@ struct ProjectCard: View {
             } else if book.unavailable.contains(index) {
                 Text("Archivio non disponibile. Scheda protetta da modifiche.").foregroundColor(.red)
             }
-            Text("Dati manuali sul Mac · Nessun file del progetto aperto")
+            Text(today != nil && book.drafts[index]?.dirty == true ?
+                 "Salva la bozza prima di usare le azioni rapide." :
+                 "Dati manuali sul Mac · Nessun file del progetto aperto")
                 .font(.callout).foregroundColor(.secondary)
         }.padding(14).background(Color.accentColor.opacity(0.08))
             .cornerRadius(12)
@@ -597,7 +776,7 @@ struct Projects: View {
                     }.padding(.vertical, 5)
                 }.listStyle(.inset).frame(minHeight: 100)
                 if let name = model.selectedName, let index = model.selection {
-                    ProjectCard(name: name, index: index, book: book) { model.selection = nil }.id(index)
+                    ProjectCard(today: model.showToday ? model.today : nil, name: name, index: index, book: book) { model.selection = nil }.id(index)
                 } else {
                     Text("Seleziona un progetto per vedere la scheda.").foregroundColor(.secondary)
                 }
@@ -712,6 +891,44 @@ func checkDeadlines(_ store: NoteStore) throws {
     dashboard.reset()
     guard dashboard.results.count == dates.count else { exit(90) }
     print("PASS legacy note, invalid inputs, date boundaries, rollover and saved deadlines")
+}
+
+func checkQuickActions(_ store: NoteStore) throws {
+    let name = "Rapide"
+    let original = Note(description: "Prova", phase: .active, priority: .high,
+                        nextAction: "Verificare", due: "30/12/2027")
+    let now = Deadline.parse("31/12/2027")!
+    let testBook = Notebook(store: store)
+    testBook.load(0, name: name)
+    testBook.drafts[0]?.edit = original
+    testBook.save(0, name: name)
+    let stale = Notebook(store: store)
+    stale.load(0, name: name)
+    testBook.drafts[0]?.edit.description = "Bozza"
+    testBook.quick(.completed, at: 0, name: name, now: now)
+    guard testBook.drafts[0]?.edit.description == "Bozza", testBook.drafts[0]?.revision == 1 else { exit(101) }
+    testBook.drafts[0]?.edit = original
+    testBook.quick(.completed, at: 0, name: name, now: now)
+    testBook.quick(.completed, at: 0, name: name, now: now)
+    stale.quick(.postponed, at: 0, name: name, now: now)
+    guard stale.drafts[0]?.saved == original, stale.drafts[0]?.revision == 1,
+          testBook.drafts[0]?.saved.nextAction == nil, testBook.drafts[0]?.saved.phase == .active,
+          testBook.drafts[0]?.saved.due == original.due, testBook.drafts[0]?.revision == 2 else { exit(102) }
+    testBook.quick(.postponed, at: 0, name: name, now: now)
+    testBook.quick(.postponed, at: 0, name: name, now: now)
+    for action in [" ", String(repeating: "à", count: 257), "  Inviare  ", "Inviare"] {
+        testBook.quick(.planned, at: 0, name: name, action: action, now: now)
+    }
+    let fresh = NoteStore(path: store.path)
+    let loaded = try fresh.load(name)
+    let rows = try fresh.history(name)
+    guard loaded.revision == 4, loaded.saved.due == "01/01/2028", loaded.saved.nextAction == "Inviare",
+          rows.map({ $0.change?.kind }) == [.planned, .postponed, .completed, .manual],
+          rows[2].action == original.nextAction, rows[2].change?.time == now,
+          rows[3].due == original.due, try fresh.history("Separato").isEmpty else { exit(103) }
+    guard Note().tomorrow(from: Deadline.parse("28/02/2028")!) == "29/02/2028",
+          Note(due: "03/01/2028").tomorrow(from: now) == nil else { exit(104) }
+    print("PASS quick actions, history, stale window, drafts, rollover and duplicate prevention")
 }
 
 func checkAgenda(_ store: NoteStore) {
@@ -838,6 +1055,7 @@ if check {
     do { try checkNotes(store) } catch { exit(29) }
     checkDashboard(store)
     checkAgenda(store)
+    do { try checkQuickActions(store) } catch { exit(105) }
     do { try checkDeadlines(store) } catch { exit(91) }
 } else {
     guard let home = getpwuid(getuid())?.pointee.pw_dir else { exit(1) }

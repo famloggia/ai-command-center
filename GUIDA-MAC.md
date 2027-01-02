@@ -53,6 +53,29 @@ Le bozze rimangono in memoria. Se salvi un progetto come completato, esce
 da **Oggi** e resta nella dashboard. Premi **Dashboard** per tornare alla
 ricerca, ai filtri e all’ordinamento precedenti.
 
+### Azioni rapide e storico
+
+In **Oggi**, seleziona un progetto. Se hai una bozza su quella scheda,
+premi prima **Salva sul Mac**. I tre comandi salvano una nuova versione locale.
+
+- **Azione completata** registra l’azione corrente nello storico e libera il
+  campo per quella successiva. Lo stato e la scadenza del progetto restano
+  invariati. Il progetto può quindi rimanere tra gli scaduti. Il pulsante
+  è disattivato se manca l’azione.
+- **Rimanda a domani** imposta la scadenza del progetto al giorno successivo
+  alla data di oggi sul Mac. Funziona se la data è già passata, è oggi o
+  manca. Con una data futura il pulsante è disattivato.
+- **Nuova prossima azione** apre una finestra. Scrivi il nuovo passo e premi
+  **Salva azione**. Se sostituisci un’azione esistente, la ritroverai nello
+  storico senza il segno di completamento. La scadenza rimane invariata.
+
+Premi **Storico** dalla scheda in **Oggi** o nella dashboard per consultare
+le versioni dalla più recente. Per le nuove versioni trovi il tipo di modifica,
+la data e l’ora, l’azione e l’eventuale scadenza. Le versioni precedenti
+prive di data di registrazione restano consultabili con il loro numero.
+Premi **Torna alla scheda** per riprendere la modifica. Lo storico è locale
+e non cifrato. Evita dati sensibili o credenziali.
+
 ### Come seguire le scadenze
 
 Azione e data sono facoltative e indipendenti. Le schede precedenti si aprono
