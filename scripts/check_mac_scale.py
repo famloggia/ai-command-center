@@ -8,7 +8,7 @@ import tempfile
 
 def main():
     modes = ([], ["--mixed"], ["--saves"], ["--windows"], ["--compare"], ["--voiceover"],
-             ["--resolve"], ["--repeated"], ["--events"], ["--voiceover-events"])
+             ["--resolve"], ["--repeated"], ["--differences"], ["--events"], ["--voiceover-events"])
     if sys.platform != "darwin" or sys.argv[1:] not in modes:
         return 2
     root = Path(__file__).resolve().parents[1]
@@ -27,6 +27,8 @@ def main():
     title = "ACC · Archivi disomogenei simulati" if mode == "mixed" else "ACC · 10 000 attività simulate"
     if mode == "resolve":
         title = "ACC · Conflitto simulato"
+    if mode == "differences":
+        title = "ACC · Differenze simulate"
     if mode == "voiceover":
         title = "ACC · Prova VoiceOver"
     if events:

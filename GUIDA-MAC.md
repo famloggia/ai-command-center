@@ -161,6 +161,26 @@ Se manca una revisione o la versione di partenza è stata alterata, la bozza
 resta in memoria e il salvataggio rimane bloccato. Non riempire i vuoti
 dello storico con file creati a mano.
 
+### Raggiungere le differenze nei testi
+
+Se **Descrizione** o **Prossima azione** cambiano, premi **Differenze**
+in **Confronta**, **Risolvi** o **Anteprima**. Anche dall’anteprima il
+confronto riguarda la bozza originale e la versione sul Mac già letta.
+Il pannello è in sola lettura.
+
+- **Precedente** e **Successiva** scorrono i passaggi modificati. Per
+  saltare, ad esempio, alla terza differenza scrivi **3** e premi **Vai**.
+- A sinistra trovi la bozza, a destra il testo sul Mac. Ogni colonna indica
+  la riga di inizio. Le parti diverse sono sottolineate su fondo giallo.
+  **⟨vuoto⟩** indica un punto senza testo. I puntini indicano che l’estratto
+  mostra solo una parte del testo circostante.
+- **Chiudi** o **Esc** torna al passaggio precedente mantenendo le scelte.
+  Per rileggere il disco torna a **Confronta** e premi **Aggiorna**.
+
+Se una bozza supera il limite di 4096 byte per un campo, il pannello mostra
+quel campo come un unico blocco. Restano validi i limiti di salvataggio
+di 4096 byte per la descrizione e 512 per la prossima azione.
+
 ### Confrontare una bozza con la scheda salvata
 
 Quando hai modifiche non salvate, premi **Confronta** nella scheda.
