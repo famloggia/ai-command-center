@@ -7,7 +7,8 @@ import tempfile
 
 
 def main():
-    modes = ([], ["--mixed"], ["--saves"], ["--windows"], ["--compare"], ["--voiceover"])
+    modes = ([], ["--mixed"], ["--saves"], ["--windows"], ["--compare"], ["--voiceover"],
+             ["--events"], ["--voiceover-events"])
     if sys.platform != "darwin" or sys.argv[1:] not in modes:
         return 2
     root = Path(__file__).resolve().parents[1]
@@ -16,11 +17,29 @@ def main():
     mount = source[source.index("let book = Notebook(store: store)"):
                    source.index("if check {\n    DispatchQueue")]
     mode = sys.argv[1][2:] if len(sys.argv) > 1 else "scale"
-    test = (root / f"tests/mac_{mode}.swift").read_text()
+    events = mode in ("events", "voiceover-events")
+    fixture = "voiceover" if events else mode
+    test = (root / f"tests/mac_{fixture}.swift").read_text()
     controls = (root / "tests/mac_archive_controls.swift").read_text()
     title = "ACC · Archivi disomogenei simulati" if mode == "mixed" else "ACC · 10 000 attività simulate"
     if mode == "voiceover":
         title = "ACC · Prova VoiceOver"
+    if events:
+        title = "ACC · Prova aggiornamenti VoiceOver"
+        # Drive only the synthetic copy. Keep the actual refresh, validation
+        # and announcement code in the path under test.
+        scenario = (root / "tests/mac_events.swift").read_text()
+        seed = controls[controls.index("func seed("):]
+        test = (test[:test.index("func finish()")] + seed + "\n" + scenario +
+                test[test.index("struct ListeningProbe:"):])
+        for anchor, injection in [
+            ("let recovering = problem != nil", "if manual { advanceFixture() }"),
+            ("// Only announce explicit refreshes", "if manual { checkResult(message, comparison, problem) }"),
+            ("NSAccessibility.post(element: target", "recordAnnouncement()"),
+        ]:
+            if source.count(anchor) != 1:
+                raise SystemExit("STOP comparison refresh changed")
+            source = source.replace(anchor, injection + "\n            " + anchor)
     if mode == "compare":
         title = "ACC · Confronto simulato"
         # Observe rendered SwiftUI rows in the isolated copy only.
@@ -49,9 +68,9 @@ def main():
     script = work / "scale.swift"
     script.write_text(program)
 
-    if mode == "voiceover":
+    if mode in ("voiceover", "voiceover-events"):
         # A listener controls the screen reader and dismisses the sheet.
-        return subprocess.run(["/usr/bin/swift", str(script), str(work / "notes")],
+        return subprocess.run(["/usr/bin/swift", str(script), str(work / "notes"), "listen"],
                               stdin=subprocess.DEVNULL).returncode
 
     def launch(archive, index):
@@ -66,6 +85,10 @@ def main():
         if result.returncode or not result.stdout.endswith(f"PASS {mode}\n"):
             raise SystemExit(f"STOP {mode} instance {index} ({result.returncode})")
         return result.stdout
+
+    if events:
+        launch(work / "notes", "automatic")
+        return 0
 
     for run in range(3):
         archive = work / (f"notes-{run}" if mode != "scale" else "notes")
