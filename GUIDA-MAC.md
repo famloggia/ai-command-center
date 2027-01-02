@@ -9,19 +9,41 @@ Nel Finder apri **Projects → AI-Command-Center**. I due comandi sono separati.
 | **I miei progetti.command** | Finestra personale sul Mac con i nomi delle cartelle in Projects |
 | **Avvia AI Command Center.command** | Portfolio nel browser con dati di esempio |
 
-## I miei progetti in sola lettura
+## I miei progetti e le schede locali
 
 1. Fai doppio clic su **I miei progetti.command**. Lascia aperto il Terminale
    durante l'avvio. Al primo avvio Swift può impiegare qualche secondo.
 2. Nella finestra **AI Command Center · Personale** controlla che compaia
-   **Solo lettura**. Scrivi una parte del nome in **Cerca per nome**.
+   **Cartelle in sola lettura**. Scrivi una parte del nome in **Cerca per nome**.
    Il contatore indica quante cartelle corrispondono sul totale.
 3. Fai clic su un nome. Sotto l’elenco compare la **Scheda progetto** con
    il nome completo della cartella. Per i nomi lunghi puoi scorrere la scheda.
    Seleziona un’altra riga per cambiare progetto oppure premi **Chiudi scheda**.
    Se la ricerca nasconde la riga selezionata, la scheda si chiude.
-4. Svuota la ricerca per rivedere tutto. Chiudi la finestra con il pulsante
+4. Compila **Descrizione** e scegli **Stato** e **Priorità**. I menu partono
+   da **Da definire**. Premi **Salva sul Mac** e attendi **Salvata sul Mac**.
+   La descrizione può occupare fino a 4096 byte in UTF-8. Accenti ed emoji
+   possono occupare più byte per carattere.
+5. Le modifiche non salvate sono indicate da una matita e restano in memoria
+   anche se cambi riga o chiudi la scheda. Prima di uscire, riapri le righe
+   con la matita e salva le bozze che vuoi conservare.
+6. Svuota la ricerca per rivedere tutto. Chiudi la finestra con il pulsante
    rosso per terminare. Per aggiornare i nomi, riapri il comando.
+
+### Dove restano i dati
+
+Il primo salvataggio crea la cartella privata `~/.ai-command-center-cards`
+sul Mac, separata dai progetti. Per ogni salvataggio conserva una nuova
+versione. Il testo è locale, non cifrato. Non inserire password o segreti.
+Lo stato è una tua annotazione e non cambia le attività su GitHub.
+
+La scheda è associata al nome esatto della cartella. Se cambi nome, vedrai
+una scheda nuova. Riutilizzando il vecchio nome ritroverai le note precedenti.
+Se due finestre modificano la stessa versione, solo la prima può salvarla.
+In caso di conflitto, conserva la bozza prima di riaprire la finestra.
+Se l'archivio non è disponibile, lascia intatte le protezioni.
+
+### Cosa viene letto
 
 La sorgente è **Projects** nella cartella utente del Mac. Ogni sua
 sottocartella diretta visibile è una voce, anche se non contiene un progetto
