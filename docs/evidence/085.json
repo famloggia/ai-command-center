@@ -1,0 +1,20 @@
+{
+  "revision": "cade2353169d5524b04e90a0a9b97e8187ec7906",
+  "verified_main": "557d3ff84034a1150712ed82b2513cf8ebedeb09",
+  "main_tests": 621,
+  "mixed_runs_passed": 3,
+  "valid_revisions_by_project": [0, 1, 7, 5000, 126, 3],
+  "invalid_json_at_startup": true,
+  "non_regular_revision_on_refresh": true,
+  "unavailable_histories": [1, 2],
+  "readable_rows": [5130, 5004],
+  "filtered_rows": [128, 2],
+  "drafts_preserved": 2,
+  "original_files_byte_identical": true,
+  "dashboard_filters_order_selection": true,
+  "activity_search_period_type": true,
+  "uniform_10000_runs_passed": 3,
+  "personal_scan": false,
+  "accepted": false,
+  "release_published": false
+}

@@ -110,6 +110,18 @@ nome o cartelle assenti. Se una scheda non si può leggere, compare un avviso
 e i conteggi riguardano solo le schede disponibili. Per tornare alla vista
 precedente premi **Dashboard** o **Torna a Oggi**.
 
+### Se compare «Storico parziale»
+
+Quando una revisione risulta illeggibile, **Attività** esclude lo storico
+di quel progetto dai risultati e dai conteggi. Gli altri progetti restano
+consultabili. Se la pagina aperta scompare, la vista mostra l’ultima
+pagina disponibile con gli stessi filtri.
+
+**Aggiorna** rilegge lo storico. Le bozze aperte restano in memoria e la
+dashboard conserva ricerca, filtri e ordinamento. Se la scheda con una bozza
+diventa illeggibile, copia le modifiche prima di chiudere la finestra.
+L’aggiornamento dello storico non salva la bozza.
+
 ### Come seguire le scadenze
 
 Azione e data sono facoltative e indipendenti. Le schede precedenti si aprono
