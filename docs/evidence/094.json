@@ -1,0 +1,23 @@
+{
+  "revision": "ac61f0e1560ae4c1cc2cb3597550d9b892a15ba7",
+  "verified_main": "d0ec6a66931ef544ccd4080611db99e861c139e7",
+  "main_tests": 621,
+  "focused_tests": 5,
+  "native_resolution_runs": 4,
+  "model_field_combinations": 32,
+  "preview_fields_checked_per_run": 5,
+  "cancel_preserved_draft_and_archive": true,
+  "mixed_confirmation_new_revisions": 1,
+  "adopt_saved_card_new_revisions": 0,
+  "stale_preview_blocked": true,
+  "gap_after_preview_blocked": true,
+  "mismatched_original_base_rejected": true,
+  "invalid_choice_blocked": true,
+  "unexpected_byte_changes": 0,
+  "two_process_runs": 3,
+  "compare_runs": 3,
+  "native_ui_and_card_checks": true,
+  "personal_scan": false,
+  "accepted": false,
+  "release_published": false
+}

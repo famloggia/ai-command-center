@@ -136,8 +136,30 @@ la vista mostra l’ultima pagina disponibile.
 Le bozze restano in memoria. Se compare **Versioni mancanti o cambiate**
 nella dashboard, la scheda su disco non coincide più con quella aperta.
 L’app protegge le modifiche bloccando il salvataggio e le azioni rapide
-sulla scheda interessata. Copia le modifiche prima di chiudere la finestra
-e confrontale con la versione salvata alla riapertura.
+sulla scheda interessata. Se c’è una bozza, apri **Risolvi**.
+Se decidi di chiudere la finestra senza salvarla, prima copia le modifiche.
+
+### Risolvere un conflitto tra due finestre
+
+1. Apri la scheda con la bozza e premi **Risolvi**. L’app verifica lo
+   storico e cerca una versione più recente. **Confronta** resta disponibile
+   per la sola lettura.
+2. Per ogni campo diverso scegli **Bozza** o **Sul Mac**. I campi uguali
+   restano invariati. Per esempio, puoi tenere la tua descrizione e lo stato
+   scelto nell’altra finestra.
+3. Premi **Anteprima** dopo aver scelto tutti i valori. Controlla i cinque
+   campi, compresi quelli vuoti. **Indietro** permette di rivedere le scelte.
+   **Annulla** lascia intatte sia la bozza sia la scheda salvata.
+4. **Conferma e salva** aggiunge una versione allo storico. Se il risultato
+   coincide con quello già salvato, **Conferma versione sul Mac** sostituisce
+   la bozza in memoria con quella versione senza crearne un’altra. Prima di
+   confermare, copia le parti della bozza che vuoi conservare separatamente.
+
+Se nel frattempo è stata salvata un’altra versione, la conferma si ferma.
+Torna alla scheda e riapri **Risolvi** per scegliere sui dati aggiornati.
+Se manca una revisione o la versione di partenza è stata alterata, la bozza
+resta in memoria e il salvataggio rimane bloccato. Non riempire i vuoti
+dello storico con file creati a mano.
 
 ### Confrontare una bozza con la scheda salvata
 
@@ -279,8 +301,8 @@ Se lavori in due finestre, ciascuna conserva la propria copia in memoria.
 Se modifichi la stessa scheda in entrambe, solo il primo salvataggio riesce.
 Nell’altra finestra la bozza resta disponibile anche se cambi scheda.
 **Riprova** aggiorna una scheda in conflitto se non hai modifiche in sospeso.
-Se hai una bozza, copiala prima di chiudere. Riapri la finestra, confronta
-i due testi e riporta le modifiche che vuoi tenere. Non c’è unione automatica.
+Se hai una bozza e una versione più recente, usa **Risolvi** prima di
+chiudere la finestra. Nessuna scelta viene applicata automaticamente.
 
 Se **Azione completata** viene bloccata perché l’azione è cambiata altrove,
 premi **Riprova** e controlla la nuova azione prima di confermarla.
