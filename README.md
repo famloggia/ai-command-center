@@ -1,5 +1,13 @@
 # AI Command Center
 
+**Personal use for now.** The repository remains public. No software license
+has been selected and no release is authorized. [ACC-048](docs/iteration-068.md)
+and R7 remain open.
+
+To check the synthetic portfolio from a trusted checkout without starting a
+server or opening a personal catalog, run `python3 -B -m acc.portfolio --demo --check`.
+See [local use](docs/distribution.md#personal-use-from-source).
+
 **Status: R6 verified for local development. R7 in progress.** The
 [adapter contract](docs/adapter.md) includes an offline simulation. A
 [guided relay](docs/guided-relay.md) tests a synthetic exchange with ChatGPT
@@ -138,7 +146,7 @@ Open the printed address. Stop with Ctrl+C. See [portfolio](docs/portfolio.md),
 - [R6 — Orchestration & approvals](https://github.com/famloggia/ai-command-center/milestone/7) — Scheduling, execution controls, budgets, approval policy, recovery and dependency-aware coordination.
 - [R7 — Hardening & portability](https://github.com/famloggia/ai-command-center/milestone/8) — Security, privacy, reliability, portable adapter SDK, installation, test and pilot acceptance.
 
-Initial backlog: 48 issues, six per milestone. Dates and licensing are deliberately undecided pending owner approval.
+Initial backlog: 48 issues, six per milestone. The owner deferred licensing and distribution. No release date is scheduled.
 
 See [delivery conventions](CONTRIBUTING.md) for issue, branch, review and release practices.
 

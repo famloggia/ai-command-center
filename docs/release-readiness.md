@@ -1,5 +1,10 @@
 # ACC-048 · Release readiness and license decision
 
+**Personal use only for now.** On 2027-01-01 the owner [deferred licensing
+and publication](iteration-068.md). No license was added. The repository
+remains public. ACC-048 stays open in DECISION. No action is required to
+continue personal use. Revisit the checklist only if distribution is proposed.
+
 **Hold publication.** The [reviewed main](https://github.com/famloggia/ai-command-center/commit/f820e9b657c24ca30d492bcbbdb500b1da0493a0)
 is a development baseline. The [draft notes](../CHANGELOG.md) and
 [067 record](evidence/067.json) describe a local build only. R7 is a
@@ -17,7 +22,7 @@ roadmap milestone. No version number has been assigned.
 | Rollback | Verified retirement and reinstall with the same archive. [Recovery drill](resilience.md) restored synthetic data. | No real upgrade or cross-version downgrade tested. Stop the service, preserve the external catalog and settings, verify the matching kit and retire the installation. Restore only a separately verified compatible build and backup with owner permission. |
 | Distribution | No third-party Python packages declared. Static imports are project or standard library. The host supplies Python, SQLite and browser. | No license or notice file in this build. Provenance review and owner choice remain open. |
 
-## License options for the owner
+## Options reviewed in iteration 067
 
 The following options are for discussion. None has been applied.
 
@@ -34,7 +39,7 @@ rights-holder designation and coverage of code, documentation and fixtures.
 A package inventory alone cannot establish ownership. No personal identity
 is inferred from Git metadata.
 
-## Remaining decisions and checks
+## Only if distribution is reconsidered
 
 1. Obtain the owner's explicit licensing decision. Review any exceptions
    and third-party material. For a licensed distribution include the chosen
