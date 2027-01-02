@@ -1,6 +1,8 @@
 # AI Command Center
 
-**Sul Mac** fai doppio clic su **Avvia AI Command Center.command** nella cartella del progetto. [Guida in italiano](GUIDA-MAC.md) · Solo demo locale.
+**Sul Mac** fai doppio clic su **I miei progetti.command** per vedere le
+cartelle di `~/Projects` in sola lettura. Per i dati di esempio usa
+**Avvia AI Command Center.command**. [Guida in italiano](GUIDA-MAC.md).
 
 **Personal use for now.** The repository remains public. No software license
 has been selected and no release is authorized. [ACC-048](docs/iteration-068.md)
