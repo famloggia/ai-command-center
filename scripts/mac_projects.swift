@@ -829,6 +829,148 @@ private struct ComparisonKeys: NSViewRepresentable {
     func updateNSView(_ view: Target, context: Context) {}
 }
 
+// Character offsets keep composed accents and emoji intact on both sides.
+struct TextChange {
+    struct Excerpt {
+        let before, changed, after: String
+        let line: Int
+
+        init(_ text: [Character], _ range: Range<Int>, line: Int) {
+            self.line = line
+            let start = max(0, range.lowerBound - 20)
+            let end = min(text.count, range.upperBound + 20)
+            before = (start > 0 ? "…" : "") + String(text[start..<range.lowerBound])
+            changed = String(text[range])
+            after = String(text[range.upperBound..<end]) + (end < text.count ? "…" : "")
+        }
+
+        var highlighted: AttributedString {
+            var mark = AttributedString(changed.isEmpty ? "⟨vuoto⟩" : changed)
+            mark.backgroundColor = Color.yellow
+            mark.foregroundColor = Color.black
+            mark.underlineStyle = .single
+            return AttributedString(before) + mark + AttributedString(after)
+        }
+    }
+
+    let field: String
+    let local, disk: Excerpt
+
+    static func changes(_ field: CardComparison.Field) -> [TextChange] {
+        let a = Array(field.local), b = Array(field.disk)
+        // Avoid quadratic work for an unvalidated, oversized draft.
+        if field.local.utf8.count > Note.maxBytes || field.disk.utf8.count > Note.maxBytes {
+            return [TextChange(field: field.id, local: Excerpt(a, a.indices, line: 1),
+                               disk: Excerpt(b, b.indices, line: 1))]
+        }
+        var removed = Set<Int>(), inserted = Set<Int>()
+        for change in b.difference(from: a) {
+            switch change {
+            case .remove(let offset, _, _): removed.insert(offset)
+            case .insert(let offset, _, _): inserted.insert(offset)
+            }
+        }
+        var result = [TextChange]()
+        var i = 0, j = 0, leftLine = 1, rightLine = 1
+        while i < a.count || j < b.count {
+            let left = i, right = j, l = leftLine, r = rightLine
+            while removed.contains(i) {
+                if a[i].isNewline { leftLine += 1 }
+                i += 1
+            }
+            while inserted.contains(j) {
+                if b[j].isNewline { rightLine += 1 }
+                j += 1
+            }
+            if left != i || right != j {
+                result.append(TextChange(field: field.id, local: Excerpt(a, left..<i, line: l),
+                                         disk: Excerpt(b, right..<j, line: r)))
+            }
+            if i < a.count && j < b.count {
+                if a[i].isNewline { leftLine += 1; rightLine += 1 }
+                i += 1
+                j += 1
+            }
+        }
+        return result
+    }
+}
+
+struct DifferenceButton: View {
+    let fields: [CardComparison.Field]
+    @Binding var selection: [CardComparison.Field]?
+
+    var body: some View {
+        let changed = fields.filter { $0.differs && ($0.id == "Descrizione" || $0.id == "Prossima azione") }
+        if !changed.isEmpty {
+            Button("Differenze") { selection = changed }
+        }
+    }
+}
+
+struct DifferencePanel: View {
+    let fields: [CardComparison.Field]
+    let close: () -> Void
+    @State private var changes = [TextChange]()
+    @State private var index = 0
+    @State private var number = "1"
+
+    private func jump(_ value: Int) {
+        guard changes.indices.contains(value) else { return }
+        index = value
+        number = String(value + 1)
+    }
+
+    private func column(_ label: String, _ excerpt: TextChange.Excerpt) -> some View {
+        VStack(alignment: .leading) {
+            Text("\(label) · Riga \(excerpt.line)").font(.headline)
+            Text(excerpt.highlighted).textSelection(.enabled)
+                .fixedSize(horizontal: false, vertical: true)
+        }.frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if changes.indices.contains(index) {
+                let item = changes[index]
+                Text("\(item.field) · Differenza \(index + 1) di \(changes.count)").font(.headline)
+                HStack {
+                    Button("Precedente") { jump(index - 1) }.disabled(index == 0)
+                    Button("Successiva") { jump(index + 1) }.disabled(index + 1 == changes.count)
+                    Spacer()
+                    let target = Int(number) ?? 0
+                    let valid = target > 0 && target <= changes.count
+                    TextField("N.", text: $number).frame(width: 56).accessibilityLabel("Numero differenza")
+                        .onSubmit { if valid { jump(target - 1) } }
+                    Button("Vai") { if valid { jump(target - 1) } }.disabled(!valid)
+                }
+                Divider()
+                ScrollView {
+                    HStack(alignment: .top, spacing: 16) {
+                        column("Bozza", item.local)
+                        column("Sul Mac", item.disk)
+                    }.padding(.trailing, 10)
+                }.id(index)
+            } else {
+                ProgressView("Confronto dei testi…")
+                Spacer()
+            }
+            HStack {
+                Text("⟨vuoto⟩ indica testo assente in quel punto.").font(.caption)
+                Spacer()
+                Button("Chiudi", action: close).keyboardShortcut(.cancelAction)
+            }
+        }
+            .onAppear {
+                let input = fields
+                DispatchQueue.global(qos: .userInitiated).async {
+                    let result = input.flatMap(TextChange.changes)
+                    DispatchQueue.main.async { changes = result }
+                }
+            }
+    }
+}
+
 struct CompareSheet: View {
     let store: NoteStore
     let name: String
@@ -880,9 +1022,15 @@ struct CompareSheet: View {
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    var body: some View {
+    @State private var inspection: [CardComparison.Field]?
+
+    private var overview: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Confronta · Solo lettura").font(.title2).bold()
+            HStack {
+                Text("Confronta · Solo lettura").font(.title2).bold()
+                Spacer()
+                if let data = comparison { DifferenceButton(fields: data.fields, selection: $inspection) }
+            }
             Text(verbatim: name).lineLimit(2).help(name)
             if let data = comparison {
                 HStack(spacing: 20) {
@@ -921,6 +1069,14 @@ struct CompareSheet: View {
                 Spacer()
                 Button("Torna alla scheda", action: close).keyboardShortcut(.cancelAction)
             }
+        }
+    }
+
+    var body: some View {
+        ZStack {
+            if let fields = inspection {
+                DifferencePanel(fields: fields) { inspection = nil }
+            } else { overview }
         }.padding(20).frame(width: 580, height: 460)
             .onAppear { refresh() }
             .onDisappear { reader.cancel() }
@@ -1031,9 +1187,15 @@ struct ResolutionSheet: View {
         }
     }
 
-    var body: some View {
+    @State private var inspection: [CardComparison.Field]?
+
+    private var overview: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(preview ? "Anteprima" : "Risolvi conflitto").font(.title2).bold()
+            HStack {
+                Text(preview ? "Anteprima" : "Risolvi conflitto").font(.title2).bold()
+                Spacer()
+                if failure == nil, book.writing == nil, let data = plan { DifferenceButton(fields: data.fields, selection: $inspection) }
+            }
             Text(verbatim: name).lineLimit(2).help(name)
             if let error = failure {
                 Text(verbatim: error).foregroundColor(.red)
@@ -1066,6 +1228,14 @@ struct ResolutionSheet: View {
                     }
                 }
             }.disabled(book.writing != nil)
+        }
+    }
+
+    var body: some View {
+        ZStack {
+            if let fields = inspection {
+                DifferencePanel(fields: fields) { inspection = nil }
+            } else { overview }
         }.padding(20).frame(width: 580, height: 530)
             .onAppear(perform: load)
             .onDisappear { reader.cancel() }
