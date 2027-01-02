@@ -144,7 +144,16 @@ e confrontale con la versione salvata alla riapertura.
 Quando hai modifiche non salvate, premi **Confronta** nella scheda.
 A sinistra trovi la **Bozza locale**, a destra la versione letta dal Mac
 con il suo numero. **Valori diversi** segnala i campi che cambiano.
-Il trattino indica un campo vuoto. Puoi selezionare il testo per copiarlo.
+La scritta *Campo vuoto* indica un valore assente. Puoi selezionare il testo
+per copiarlo. I nomi delle colonne restano visibili mentre scorri.
+
+| Tasti | Effetto |
+| --- | --- |
+| **⌘ Maiuscole D** | Apre il confronto dalla scheda con una bozza |
+| **Pagina giù / Pagina su** | Scorre i campi del confronto |
+| **Fine / Inizio** | Raggiunge l’ultimo campo o torna al primo |
+| **⌘ R** | Rilegge la versione salvata sul Mac |
+| **Esc** | Torna alla scheda senza salvare |
 
 Se qualcuno salva mentre il confronto è aperto, premi **Aggiorna** per
 rileggere la versione su disco. Se lo storico è incompleto, il confronto
