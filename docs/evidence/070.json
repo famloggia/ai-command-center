@@ -1,0 +1,20 @@
+{
+  "revision": "65c96824563fad541bb8448ee7abab71ed884ced",
+  "scope": "source-macos-demo",
+  "release_tests": 616,
+  "focused_subset": 5,
+  "finder_verified": true,
+  "launch": "Finder double-click",
+  "browser": "Chrome",
+  "new_loopback_tab": true,
+  "synthetic_badge": true,
+  "projects_visible": 7,
+  "aurora_detail": true,
+  "portfolio_return": true,
+  "shutdown": "SIGINT",
+  "terminal_keystroke_verified": false,
+  "listener_closed": true,
+  "live_pilots": 0,
+  "accepted": false,
+  "release_published": false
+}
