@@ -1,0 +1,14 @@
+{
+  "revision": "0eb95551e6ed9ce5684343ac89fb048c27e32501",
+  "verified_main": "f155d4fe291fc55a45b60d127bb459b89f371074",
+  "main_tests": 621,
+  "focused_tests": 5,
+  "synthetic_sheet_opened": true,
+  "initial_voiceover_enabled": false,
+  "listener_confirmation": "pending",
+  "voiceover_verified": false,
+  "audio_recorded": false,
+  "personal_scan": false,
+  "accepted": false,
+  "release_published": false
+}
