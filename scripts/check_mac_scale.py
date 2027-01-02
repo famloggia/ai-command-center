@@ -8,7 +8,7 @@ import tempfile
 
 def main():
     modes = ([], ["--mixed"], ["--saves"], ["--windows"], ["--compare"], ["--voiceover"],
-             ["--resolve"], ["--events"], ["--voiceover-events"])
+             ["--resolve"], ["--repeated"], ["--events"], ["--voiceover-events"])
     if sys.platform != "darwin" or sys.argv[1:] not in modes:
         return 2
     root = Path(__file__).resolve().parents[1]
@@ -17,6 +17,9 @@ def main():
     mount = source[source.index("let book = Notebook(store: store)"):
                    source.index("if check {\n    DispatchQueue")]
     mode = sys.argv[1][2:] if len(sys.argv) > 1 else "scale"
+    repeated = mode == "repeated"
+    if repeated:
+        mode = "resolve"
     events = mode in ("events", "voiceover-events")
     fixture = "voiceover" if events else mode
     test = (root / f"tests/mac_{fixture}.swift").read_text()
@@ -78,7 +81,8 @@ def main():
     def launch(archive, index):
         result = subprocess.run(["/usr/bin/swift", str(script), str(archive), str(index)],
                                 stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                                stderr=subprocess.PIPE, text=True, timeout=90)
+                                stderr=subprocess.PIPE, text=True,
+                                timeout=180 if mode == "resolve" and index >= 4 else 90)
         if result.stderr:
             print(result.stderr, file=sys.stderr)
         if "reentrant operation" in result.stderr:
@@ -92,7 +96,8 @@ def main():
         launch(work / "notes", "automatic")
         return 0
 
-    for run in range(4 if mode == "resolve" else 3):
+    runs = range(7) if mode == "resolve" else range(3)
+    for run in (runs[4:] if repeated else runs):
         archive = work / (f"notes-{run}" if mode != "scale" else "notes")
         if mode == "windows":
             with ThreadPoolExecutor(max_workers=2) as pool:

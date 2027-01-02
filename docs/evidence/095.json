@@ -1,0 +1,19 @@
+{
+  "revision": "24859b93c1518d0cd7730050db2772ee6ec0943e",
+  "verified_main": "fd0fe3bd0de898301e043d535df721b080718b7f",
+  "main_tests": 621,
+  "focused_tests": 5,
+  "original_resolution_cases": 4,
+  "repeated_conflict_cases": 3,
+  "stale_confirmations_blocked_per_case": 2,
+  "description_utf8_bytes": 4096,
+  "action_utf8_bytes": 512,
+  "final_revisions": [5, 4, 4],
+  "final_filtered_rows": [2, 2, 1],
+  "filters_and_order_preserved": true,
+  "unexpected_file_changes": 0,
+  "writer": "simulated in process",
+  "personal_scan": false,
+  "accepted": false,
+  "release_published": false
+}

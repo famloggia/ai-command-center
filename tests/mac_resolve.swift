@@ -1,12 +1,27 @@
-let names = ["Conflitto"]
+let repeated = ["4", "5", "6"].contains(CommandLine.arguments[2])
+let names = repeated ? ["Conflitto", "Confronto", "Terzo"] : ["Conflitto"]
 let name = names[0]
 let store = NoteStore(path: CommandLine.arguments[1])
 let mode = CommandLine.arguments[2]
-let base = try store.save(Draft(edit: Note(description: "Base")), for: name)
+let first = repeated ? Note(description: "Base", phase: .active, priority: .high) : Note(description: "Base")
+let base = try store.save(Draft(edit: first), for: name)
+for other in names.dropFirst() { _ = try store.save(Draft(edit: first), for: other) }
+func longValue(_ suffix: String) -> String {
+    let unit = mode == "5" ? "W" : "Caffè 🌙\n"
+    let bytes = Note.maxBytes - suffix.utf8.count
+    return String(repeating: unit, count: bytes / unit.utf8.count)
+        + String(repeating: "x", count: bytes % unit.utf8.count) + suffix
+}
 var local = base
 local.edit = Note(description: "Luna", phase: .active, priority: .high, nextAction: "Chiamare")
 var external = base
 external.edit = Note(description: "Sole", phase: .paused, priority: .high, nextAction: "Chiamare")
+if repeated {
+    local.edit = Note(description: longValue("V1"), phase: mode == "6" ? .paused : .active,
+                      priority: .high, nextAction: String(repeating: "è", count: 256))
+    external.edit = local.edit
+    external.edit.description = longValue("V2")
+}
 let latest = try store.save(external, for: name)
 func files() throws -> [Data] {
     let dir = URL(fileURLWithPath: store.path)
@@ -128,12 +143,116 @@ func confirm(_ sheet: NSWindow) {
         exit(0)
     }
 }
+// The same draft must survive two competing revisions before the final choice.
+var competing = latest
+var baseline = initial
+func verifyFilters(_ finished: Bool = false) {
+    let hidden = finished && mode == "6"
+    guard model.query == "conf", model.phase == Phase.active.rawValue,
+          model.priority == Priority.high.rawValue, model.order == .reverse,
+          model.results == (hidden ? [1] : [1, 0]),
+          model.selection == (hidden ? nil : 0) else { exit(70) }
+    if !finished {
+        guard book.drafts[0]?.edit == local.edit, book.drafts[0]?.saved == base.saved,
+              book.drafts[0]?.revision == 1, book.problems[0] == .changed,
+              (try? files()) == baseline else { exit(71) }
+    }
+}
+
+func repeatConflict() {
+    verifyFilters()
+    openResolution()
+    later {
+        guard let sheet = window.attachedSheet else { exit(72) }
+        preview(sheet, disk: false)
+    }
+}
+
+func preview(_ sheet: NSWindow, disk: Bool) {
+    guard window.attachedSheet === sheet, let content = sheet.contentView,
+          views(content).contains(where: { ($0 as? NSTextField)?.stringValue == local.edit.nextAction })
+    else { exit(79) }
+    click(sheet, disk ? 335 : 60, sheet.contentView!.bounds.height - 152)
+    later {
+        click(sheet, 520, 32)
+        later {
+            verifyFilters()
+            let values = views(sheet.contentView!).compactMap { ($0 as? NSTextField)?.stringValue }
+            let expected = disk ? competing.saved : local.edit
+            guard values.contains(expected.description), values.contains(expected.nextAction!),
+                  !values.contains(disk ? local.edit.description : competing.saved.description)
+            else { print("preview mismatch", mode, competing.revision, disk, values.map { $0.utf8.count }); exit(73) }
+            if !disk {
+                click(sheet, 385, 32) // Indietro
+                later { preview(sheet, disk: true) }
+            } else if competing.revision < 4 {
+                var other = competing
+                other.edit.description = longValue("V\(other.revision + 1)")
+                do {
+                    competing = try store.save(other, for: name)
+                    let next = try files()
+                    guard next.count == baseline.count + 1, baseline.allSatisfy(next.contains) else { exit(74) }
+                    baseline = next
+                } catch { exit(75) }
+                click(sheet, 510, 32)
+                later {
+                    verifyFilters()
+                    guard window.attachedSheet === sheet, book.writing == nil,
+                          book.drafts[0]?.message.isEmpty == false else { exit(76) }
+                    click(sheet, 55, 32)
+                    later {
+                        guard window.attachedSheet == nil else { exit(80) }
+                        later(repeatConflict)
+                    }
+                }
+            } else if mode == "4" {
+                click(sheet, 300, 32) // Indietro from disk-only confirmation
+                later {
+                    click(sheet, 60, sheet.contentView!.bounds.height - 152)
+                    later {
+                        click(sheet, 520, 32)
+                        later { finishRepeated(sheet, expected: local.edit, revision: 5) }
+                    }
+                }
+            } else { finishRepeated(sheet, expected: competing.saved, revision: 4) }
+        }
+    }
+}
+
+func finishRepeated(_ sheet: NSWindow, expected: Note, revision: Int) {
+    verifyFilters()
+    guard let content = sheet.contentView,
+          views(content).contains(where: { ($0 as? NSTextField)?.stringValue == expected.description })
+    else { exit(77) }
+    click(sheet, 510, 32)
+    later {
+        verifyFilters(true)
+        guard window.attachedSheet == nil, book.problems[0] == nil,
+              book.drafts[0]?.dirty == false, book.drafts[0]?.saved == expected,
+              let saved = try? store.load(name), saved.saved == expected, saved.revision == revision,
+              let after = try? files(), after.count == revision + 2, baseline.allSatisfy(after.contains)
+        else { exit(78) }
+        print("PASS repeated conflicts and filters", mode)
+        print("PASS resolve")
+        exit(0)
+    }
+}
+
 func start() {
     guard reader.current == nil, book.drafts[0]?.revision == 2 else { exit(52) }
     book.drafts[0] = local
     model.selection = 0
     book.save(0, name: name)
     guard book.problems[0] == .changed else { exit(53) }
+    if repeated {
+        model.query = "conf"
+        model.phase = Phase.active.rawValue
+        model.priority = Priority.high.rawValue
+        model.order = .reverse
+        book.drafts[0]?.message = ""
+        later(repeatConflict)
+        return
+    }
     checkChoices()
     book.drafts[0]?.message = ""
     later {
