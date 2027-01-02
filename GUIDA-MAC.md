@@ -26,6 +26,11 @@ Nel Finder apri **Projects → AI-Command-Center**. I due comandi sono separati.
    da **Da definire**. Se vuoi, aggiungi la **Prossima azione** e una
    **Scadenza** nel formato **gg/mm/aaaa**, per esempio 09/04/2027.
    Premi **Salva sul Mac** per aggiornare la riga e i contatori.
+   Durante **Salvataggio in corso…** puoi continuare a cercare e cambiare
+   progetto. Il Mac ricontrolla tutte le versioni della scheda anche per
+   le azioni rapide. Attendi la fine prima di salvare di nuovo, consultare
+   lo storico della scheda o chiudere la finestra. Se compare un errore,
+   conserva la bozza e controlla la segnalazione prima di riprovare.
    Il limite è di 4096 byte per la descrizione e 512 per l’azione. In UTF-8 accenti ed emoji
    possono occupare più byte per carattere.
 5. Le modifiche non salvate sono indicate da una matita e restano in memoria
