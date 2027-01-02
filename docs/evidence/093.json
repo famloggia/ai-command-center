@@ -1,0 +1,14 @@
+{
+  "revision": "1ffd0b0b142c40e7b0e86e9f57dbfb1b28351465",
+  "verified_main": "c718b9d24622ba63dbc92979af3f1f63b95986e5",
+  "main_tests": 621,
+  "focused_tests": 5,
+  "synthetic_revisions_added_in_order": [3, 5, 4],
+  "gap": 4,
+  "recovered_revision": 5,
+  "listener_confirmation": "pending",
+  "audio_recorded": false,
+  "personal_scan": false,
+  "accepted": false,
+  "release_published": false
+}
