@@ -1,0 +1,14 @@
+{
+  "revision": "75602e625dcef3754135638f2adb0ef7a409565f",
+  "scope": "synthetic-personal-card",
+  "verified_main": "b356d97e8ca029ccc3a3b232aa46724f31d7d647",
+  "main_tests": 621,
+  "focused_subset": 5,
+  "native_row_selection": true,
+  "selection_preserved_after_reindex": true,
+  "hidden_selection_cleared": true,
+  "manual_click_test": false,
+  "personal_scan": false,
+  "accepted": false,
+  "release_published": false
+}
